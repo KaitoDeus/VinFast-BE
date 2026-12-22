@@ -11,7 +11,7 @@ Backend REST & STOMP WebSocket cho hệ thống **VinFast** (Quản lý Bảo h�
 ## Cấu trúc Thư mục
 ```text
 VinFast-BE/
-├── src/main/java/com/vinfast/evplatform/
+├── src/main/java/com/vinfast/
 │   ├── common/          # Config (Security, JWT, WebSocket, Cache, OpenAPI), DTO, Enums, AOP Audit, Exceptions
 │   └── domain/          # 16 domain modules (analytics, audit, booking, calendar, campaign, chat, claim, client, customer, driver, financial, inventory, preorder, telemetry, user, vehicle)
 ├── src/main/resources/  # application.properties, db/migration/V1..V5

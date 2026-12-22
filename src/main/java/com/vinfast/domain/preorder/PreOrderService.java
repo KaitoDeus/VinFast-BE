@@ -225,7 +225,7 @@ public class PreOrderService {
                         <body>
                             <div class="container">
                                 <div class="header">
-                                    <h1>VINFAST EV PLATFORM</h1>
+                                    <h1>VINFAST</h1>
                                     <p style="margin: 6px 0 0 0; opacity: 0.9; font-size: 14px;">Xác nhận đặt cọc xe máy điện & Cấp tài khoản</p>
                                 </div>
                                 <div class="content">
