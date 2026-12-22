@@ -1,6 +1,18 @@
 {
   "version": 1,
   "skills": {
+    "archify": {
+      "source": "tt-a1i/archify",
+      "sourceType": "github",
+      "skillPath": "archify/SKILL.md",
+      "computedHash": "ec796dda4868bb4e4d196b163fbdd81605118e4f31b399432dfffa5072b43f43"
+    },
+    "archify-pr": {
+      "source": "tt-a1i/archify",
+      "sourceType": "github",
+      "skillPath": "archify-pr/SKILL.md",
+      "computedHash": "7e3baaaa9eb9c010ac8e46101f4c0f95cb52637349ed49d62ad94840634f2eba"
+    },
     "diagram-design": {
       "source": "cathrynlavery/diagram-design",
       "sourceType": "github",
