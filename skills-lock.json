@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "diagram-design": {
+      "source": "cathrynlavery/diagram-design",
+      "sourceType": "github",
+      "skillPath": "skills/diagram-design/SKILL.md",
+      "computedHash": "879b634cf48f3d3f2d1e8c36b897c82d08f2f21850780a81ad79c363090c98b2"
+    },
     "java-springboot": {
       "source": "github/awesome-copilot",
       "sourceType": "github",
@@ -24,6 +30,24 @@
       "sourceType": "github",
       "skillPath": "skills/springboot-tdd/SKILL.md",
       "computedHash": "37566744c3850a2bc683ea1734c4ecf67d84c7604e6b3df57b76e978479edfc8"
+    },
+    "understand-domain": {
+      "source": "Lum1104/Understand-Anything",
+      "sourceType": "github",
+      "skillPath": "understand-anything-plugin/skills/understand-domain/SKILL.md",
+      "computedHash": "c70abe161f3e0ff19b03e5f5b12dfe59243e1d0b1f3b389121bf405aaaa94915"
+    },
+    "understand-explain": {
+      "source": "Lum1104/Understand-Anything",
+      "sourceType": "github",
+      "skillPath": "understand-anything-plugin/skills/understand-explain/SKILL.md",
+      "computedHash": "69b86d2946786291430c1b4c3ecf60ef0222896e982db6242f6c413e165d8078"
+    },
+    "understand-onboard": {
+      "source": "Lum1104/Understand-Anything",
+      "sourceType": "github",
+      "skillPath": "understand-anything-plugin/skills/understand-onboard/SKILL.md",
+      "computedHash": "56119fb62b0da6a74a3718ca4c94f106307efa37d26e909476bd50eb9bc18d39"
     }
   }
 }

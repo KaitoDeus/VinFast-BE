@@ -23,6 +23,10 @@ Instructions and guidelines for AI agents working in `VinFast-BE` (`vinfast-be`)
 - `.agents/skills/springboot-security/SKILL.md`
 - `.agents/skills/postgresql-optimization/SKILL.md`
 - `.agents/skills/springboot-tdd/SKILL.md`
+- `.agents/skills/diagram-design/SKILL.md`
+- `.agents/skills/understand-domain/SKILL.md`
+- `.agents/skills/understand-explain/SKILL.md`
+- `.agents/skills/understand-onboard/SKILL.md`
 - [docs/SRS.md](docs/SRS.md)
 - [MEMORY.md](MEMORY.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
