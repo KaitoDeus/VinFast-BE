@@ -1,5 +1,5 @@
 # Tài liệu Đặc tả Yêu cầu Phần mềm (SRS) — VinFast-BE
-## Hệ thống Quản lý Bảo hành Xe điện & Vận hành Đội xe (`vinfast-ev-platform`)
+## Hệ thống Quản lý Bảo hành Xe điện & Vận hành Đội xe (`vinfast-be`)
 
 **Phiên bản:** 1.0.0  
 **Ngày cập nhật:** 2026-12-23  

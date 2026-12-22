@@ -1,6 +1,6 @@
 # GEMINI.md - VinFast-BE Context
 
-Context guide for Gemini / Antigravity models operating in `VinFast-BE` (`vinfast-ev-platform`).
+Context guide for Gemini / Antigravity models operating in `VinFast-BE` (`vinfast-be`).
 
 ## Repository Overview
 `VinFast-BE` is a Spring Boot 3.2 REST + STOMP WebSocket backend covering:

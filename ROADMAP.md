@@ -1,4 +1,4 @@
-# Roadmap Phát triển MVP 2 Tháng — VinFast-BE (`vinfast-ev-platform`)
+# Roadmap Phát triển MVP 2 Tháng — VinFast-BE (`vinfast-be`)
 
 **Mục tiêu:** Đưa hệ thống Backend `VinFast-BE` đạt chuẩn **MVP v1.0** sẵn sàng tích hợp toàn diện với `VinFast-FE` và triển khai thực tế trên PostgreSQL trong vòng **8 tuần**.
 
@@ -24,7 +24,7 @@ flowchart LR
 ### Giai đoạn 1 (Tuần 1–2): Chuẩn hóa Nền tảng & Vá Lỗ hổng Bảo mật
 
 #### Tuần 1 — Cấu hình, Migration & Encoding
-- [x] Refactor package `com.oem.evwarranty` → `com.vinfast.evplatform` và đổi tên `VinFastApplication`.
+- [x] Refactor package `com.oem.evwarranty` → `com.vinfast` và đổi tên `VinFastApplication`.
 - [ ] Đồng bộ cấu hình JWT giữa `.env.example` (`JWT_SECRET_KEY`, `JWT_EXPIRATION_MS`) và `JwtTokenProvider` (`app.jwt.secret`, `app.jwt.expiration-ms`).
 - [ ] Loại bỏ dependency `spring-boot-starter-mail` bị trùng trong `pom.xml`.
 - [ ] Sửa lỗi encoding tiếng Việt (mojibake) trong `FailurePredictionServiceImpl.java`.

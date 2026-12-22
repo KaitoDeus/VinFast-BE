@@ -12,10 +12,10 @@
     </parent>
     
     <groupId>com.vinfast</groupId>
-    <artifactId>vinfast-ev-platform</artifactId>
+    <artifactId>vinfast-be</artifactId>
     <version>1.0.0</version>
-    <name>VinFast EV Platform</name>
-    <description>VinFast EV Platform & Warranty Backend System</description>
+    <name>VinFast</name>
+    <description>VinFast & Warranty Backend System</description>
     
     <properties>
         <java.version>21</java.version>

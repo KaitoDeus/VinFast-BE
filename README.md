@@ -1,6 +1,6 @@
-# VinFast-BE (`vinfast-ev-platform`)
+# VinFast-BE (`vinfast-be`)
 
-Backend REST & STOMP WebSocket cho hệ thống **VinFast EV Platform** (Quản lý Bảo hành Xe điện & Vận hành Đội xe / Đặt cọc B2C).
+Backend REST & STOMP WebSocket cho hệ thống **VinFast** (Quản lý Bảo hành Xe điện & Vận hành Đội xe / Đặt cọc B2C).
 
 ## Công nghệ chính
 - **Runtime & Framework:** Java 21, Spring Boot 3.2.0
