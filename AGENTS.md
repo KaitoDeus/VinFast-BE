@@ -19,6 +19,15 @@ Instructions and guidelines for AI agents working in `VinFast-BE` (`vinfast-ev-p
 ## Local Skills & References
 - `.agents/skills/vinfast-springboot-backend/SKILL.md`
 - `.agents/skills/vinfast-fullstack-qa/SKILL.md`
+- `.agents/skills/java-springboot/SKILL.md`
+- `.agents/skills/springboot-security/SKILL.md`
+- `.agents/skills/postgresql-optimization/SKILL.md`
+- `.agents/skills/springboot-tdd/SKILL.md`
 - [docs/SRS.md](docs/SRS.md)
 - [MEMORY.md](MEMORY.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Tooling Hygiene (`INK-Q/agy-fast`)
+- **Reads:** Use parallel `read_file` for `<=800`-line files; use `quick_outline` / `read_slices` for large files.
+- **Search:** Batch `>=2` `text`/`regex`/`symbol`/`glob`/`git` queries into `batch_search`.
+- **Edits & Checks:** Batch multi-file edits into `apply_edits` and parallel shell checks into `run_checks` (subagents without MCP can use `agy-fast-mcp --cli`).
