@@ -1,0 +1,20 @@
+name: Feature Request (VinFast-BE)
+description: Đề xuất API, module hoặc cải tiến cho Backend
+title: "feat(scope): "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Tóm tắt tính năng
+      description: Mô tả nghiệp vụ theo SRS và kết quả mong muốn.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Tiêu chí nghiệm thu (Acceptance Criteria)
+      placeholder: |
+        - Endpoint trả ApiResponse<T>
+        - Có Flyway migration (nếu thay đổi DB)
+        - Có unit/integration test

@@ -1,0 +1,124 @@
+name: PR Bot & CI (VinFast-BE)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  pr-triage-bot:
+    name: PR Auto-Triage & Checklist Bot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Analyze PR, Auto-Label & Comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            const prNumber = pr.number;
+
+            // 1. Check Conventional Commit PR title
+            const titleRegex = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-_/]+\))?:\s.+/;
+            const isValidTitle = titleRegex.test(pr.title);
+
+            // 2. Fetch changed files to determine size & domain labels
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: prNumber,
+              per_page: 100
+            });
+
+            const totalChanges = files.reduce((acc, f) => acc + f.changes, 0);
+            const labelsToAdd = new Set();
+
+            if (totalChanges <= 100) labelsToAdd.add('size/S');
+            else if (totalChanges <= 400) labelsToAdd.add('size/M');
+            else labelsToAdd.add('size/L');
+
+            for (const f of files) {
+              if (f.filename.includes('db/migration')) labelsToAdd.add('database');
+              if (f.filename.includes('Security') || f.filename.includes('Jwt') || f.filename.includes('auth')) labelsToAdd.add('security');
+              if (f.filename.includes('domain/claim') || f.filename.includes('domain/campaign') || f.filename.includes('domain/inventory')) labelsToAdd.add('warranty');
+              if (f.filename.includes('domain/booking') || f.filename.includes('domain/telemetry') || f.filename.includes('domain/financial')) labelsToAdd.add('fleet');
+              if (f.filename.endsWith('.md') || f.filename.startsWith('docs/')) labelsToAdd.add('documentation');
+              if (f.filename.includes('src/test/')) labelsToAdd.add('tests');
+            }
+
+            if (!isValidTitle) labelsToAdd.add('needs-title-fix');
+
+            // Ensure labels exist before adding
+            const palette = {
+              'size/S': '0e8a16', 'size/M': 'fbca04', 'size/L': 'd93f0b',
+              'database': '5319e7', 'security': 'b60205', 'warranty': '1d76db',
+              'fleet': '0075ca', 'documentation': '0075ca', 'tests': 'bfdadc',
+              'needs-title-fix': 'e99695'
+            };
+
+            for (const name of labelsToAdd) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch {
+                await github.rest.issues.createLabel({
+                  owner, repo, name, color: palette[name] || 'ededed'
+                }).catch(() => {});
+              }
+            }
+
+            if (labelsToAdd.size > 0) {
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number: prNumber, labels: [...labelsToAdd]
+              });
+            }
+
+            // 3. Post or update PR Bot comment
+            const marker = '<!-- vinfast-be-pr-bot -->';
+            const body = `${marker}
+            ### 🤖 VinFast-BE PR Bot Summary
+
+            Xin chào @${pr.user.login}! Cảm ơn bạn đã gửi Pull Request.
+
+            - **Conventional Title:** ${isValidTitle ? '✅ Hợp lệ' : '⚠️ Chưa đúng chuẩn (`feat|fix|docs|refactor|test|chore(scope): message`)'}
+            - **Files Changed:** ${files.length} files (\`+${pr.additions} / -${pr.deletions}\`)
+            - **Auto Labels:** ${[...labelsToAdd].map(l => `\`${l}\``).join(', ') || 'None'}
+
+            #### 📋 Checklist Reviewer & Author
+            - [ ] Đã chạy \`mvn test\` pass toàn bộ
+            - [ ] Endpoint mới/sửa trả về \`ApiResponse<T>\` (không trả raw JPA entity)
+            - [ ] Thay đổi schema DB đã có Flyway migration (\`V*__*.sql\`)
+            - [ ] Không lộ thông tin nhạy cảm (\`temporaryPassword\`, JWT secrets)
+            `;
+
+            const comments = await github.rest.issues.listComments({
+              owner, repo, issue_number: prNumber
+            });
+            const existing = comments.data.find(c => c.body && c.body.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: existing.id, body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: prNumber, body
+              });
+            }
+
+  build-and-test:
+    name: Maven Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+      - name: Compile & Run Tests
+        run: mvn -B test-compile

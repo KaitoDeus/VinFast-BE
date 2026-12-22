@@ -1,0 +1,25 @@
+name: Stale Issues & PRs Bot (VinFast-BE)
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          stale-issue-message: 'Issue này chưa có cập nhật trong 30 ngày qua và sẽ tự động đóng sau 7 ngày nếu không có phản hồi mới.'
+          close-issue-message: 'Đóng issue do không có hoạt động trong thời gian dài. Bạn có thể mở lại nếu vấn đề vẫn tiếp diễn.'
+          stale-pr-message: 'Pull Request này chưa có cập nhật trong 30 ngày qua. Vui lòng rebase/cập nhật hoặc đóng nếu không còn cần thiết.'
+          close-pr-message: 'Đóng Pull Request do không hoạt động quá lâu.'
+          days-before-stale: 30
+          days-before-close: 7
+          exempt-issue-labels: 'pinned,security,bug'
+          exempt-pr-labels: 'pinned,security'

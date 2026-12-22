@@ -1,0 +1,69 @@
+name: Issue Triage Bot (VinFast-BE)
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    name: Auto-Label & Welcome Issue Bot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Triage Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const { owner, repo } = context.repo;
+            const text = `${issue.title}\n${issue.body || ''}`.toLowerCase();
+
+            const rules = [
+              { label: 'bug', color: 'd73a4a', keywords: ['bug', 'error', 'exception', '500', '401', '403', 'fail', 'lỗi', 'crash'] },
+              { label: 'enhancement', color: 'a2eeef', keywords: ['feature', 'enhancement', 'feat', 'tính năng', 'cải tiến', 'add'] },
+              { label: 'security', color: 'b60205', keywords: ['jwt', 'auth', 'security', 'token', 'password', 'rbac', 'preauthorize', 'bảo mật'] },
+              { label: 'warranty', color: '1d76db', keywords: ['warranty', 'claim', 'campaign', 'part', 'inventory', 'bảo hành'] },
+              { label: 'fleet', color: '0075ca', keywords: ['booking', 'preorder', 'telemetry', 'driver', 'invoice', 'chat', 'websocket'] },
+              { label: 'documentation', color: '0075ca', keywords: ['docs', 'srs', 'readme', 'swagger', 'openapi', 'tài liệu'] }
+            ];
+
+            const matched = [];
+            for (const rule of rules) {
+              if (rule.keywords.some(k => text.includes(k))) {
+                matched.push(rule);
+              }
+            }
+            if (matched.length === 0) {
+              matched.push({ label: 'triage', color: 'fbca04' });
+            }
+
+            for (const r of matched) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: r.label });
+              } catch {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: r.label, color: r.color
+                }).catch(() => {});
+              }
+            }
+
+            await github.rest.issues.addLabels({
+              owner, repo, issue_number: issue.number, labels: matched.map(m => m.label)
+            });
+
+            if (context.payload.action === 'opened') {
+              const marker = '<!-- vinfast-be-issue-bot -->';
+              const body = `${marker}
+            ### 🤖 VinFast-BE Issue Bot
+
+            Cảm ơn @${issue.user.login} đã tạo issue! Hệ thống đã tự động gắn nhãn: ${matched.map(m => `\`${m.label}\``).join(', ')}.
+
+            - Nếu đây là báo lỗi API/Backend, vui lòng đính kèm **endpoint**, **HTTP status**, **stack trace** và **các bước tái hiện**.
+            - Tham khảo kiến trúc và quy chuẩn tại \`docs/SRS.md\` và \`CONTRIBUTING.md\`.`;
+
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number, body
+              });
+            }

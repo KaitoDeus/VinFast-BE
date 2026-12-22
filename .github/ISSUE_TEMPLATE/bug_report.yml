@@ -1,0 +1,26 @@
+name: Bug Report (VinFast-BE)
+description: Báo lỗi API, bảo mật, Flyway hoặc logic Backend
+title: "fix(scope): "
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả lỗi
+      description: Mô tả rõ lỗi xảy ra ở endpoint/service nào.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Các bước tái hiện & Request mẫu
+      placeholder: |
+        1. Gửi POST /api/v1/...
+        2. Nhận HTTP 500...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Stack trace / Log lỗi
+      render: shell

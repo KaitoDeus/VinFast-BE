@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Tài liệu SRS & Kiến trúc
+    url: https://github.com/KaitoDeus/VinFast-BE/blob/main/docs/SRS.md
+    about: Xem đặc tả yêu cầu phần mềm và sơ đồ hệ thống trước khi tạo issue mới.
