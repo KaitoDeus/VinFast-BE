@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
     
-    <groupId>com.oem</groupId>
-    <artifactId>ev-warranty-system</artifactId>
+    <groupId>com.vinfast</groupId>
+    <artifactId>vinfast-ev-platform</artifactId>
     <version>1.0.0</version>
-    <name>EV Warranty Management System</name>
-    <description>OEM Electric Vehicle Warranty Management System</description>
+    <name>VinFast EV Platform</name>
+    <description>VinFast EV Platform & Warranty Backend System</description>
     
     <properties>
         <java.version>21</java.version>

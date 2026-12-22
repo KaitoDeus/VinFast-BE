@@ -1,5 +1,5 @@
 # Tài liệu Đặc tả Yêu cầu Phần mềm (SRS) — VinFast-BE
-## Hệ thống Quản lý Bảo hành Xe điện & API Vận hành Đội xe (`ev-warranty-system`)
+## Hệ thống Quản lý Bảo hành Xe điện & Vận hành Đội xe (`vinfast-ev-platform`)
 
 **Phiên bản:** 1.0.0  
 **Ngày cập nhật:** 2026-12-23  
@@ -12,7 +12,7 @@
 
 ### 1.1 Mục đích
 Tài liệu đặc tả yêu cầu phần mềm cho Backend `VinFast-BE` theo hướng **As-Is (Hiện trạng code)** và **To-Be (Chuẩn hóa & Tích hợp với VinFast-FE)**. Backend hiện phục vụ đồng thời 2 phân hệ nghiệp vụ:
-1. **EV Warranty & Service Center:** Quản lý bảo hành từ hãng (OEM/EVM) đến Trung tâm dịch vụ (SC), kho linh kiện, chiến dịch dịch vụ, dự đoán lỗi AI và nhật ký kiểm toán.
+1. **EV Warranty & Service Center:** Quản lý bảo hành từ hãng (VinFast/EVM) đến Trung tâm dịch vụ (SC), kho linh kiện, chiến dịch dịch vụ, dự đoán lỗi AI và nhật ký kiểm toán.
 2. **EV Fleet, Rental & B2C Pre-order:** API phục vụ Landing Page đặt cọc (`PreOrder`) và Dashboard vận hành đội xe (`Booking`, `Calendar`, `Client`, `Driver`, `Financial`, `Telemetry`, `Chat`).
 
 ### 1.2 Bảng phân vai Người dùng (`UserRole`)
@@ -20,7 +20,7 @@ Tài liệu đặc tả yêu cầu phần mềm cho Backend `VinFast-BE` theo h�
 | Vai trò | Phân hệ | Quyền hạn chính |
 | :--- | :--- | :--- |
 | `SUPER_ADMIN` / `ADMIN` | Toàn hệ thống | Quản trị user, chiến dịch, claims, xe, khách hàng, phụ tùng, audit logs (`/api/v1/admin/**`). |
-| `EVM_STAFF` | Warranty (OEM) | Quản lý phụ tùng gốc (`/api/v1/evm/parts`), chiến dịch (`/api/v1/evm/campaigns`), duyệt/từ chối claim (`/api/v1/evm/claims`). |
+| `EVM_STAFF` | Warranty (Hãng) | Quản lý phụ tùng gốc (`/api/v1/evm/parts`), chiến dịch (`/api/v1/evm/campaigns`), duyệt/từ chối claim (`/api/v1/evm/claims`). |
 | `SC_STAFF` | Warranty (SC) | Tiếp nhận khách hàng/xe, tạo & gửi claim (`/api/v1/sc/claims`), quản lý kho SC (`/api/v1/sc/inventory`). |
 | `SC_TECHNICIAN` | Warranty (SC) | Nhận phân công sửa chữa, cập nhật linh kiện xe, hoàn tất claim (`/api/v1/sctech/**`). |
 | `FLEET_MANAGER` | Fleet & Rental | Theo dõi tổng quan tài chính, doanh thu, chi phí và đội xe. |

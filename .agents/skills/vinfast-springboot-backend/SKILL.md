@@ -6,14 +6,14 @@ description: Backend development standards and conventions for VinFast-BE (Java 
 # VinFast-BE Spring Boot Development Skill
 
 ## Stack & Environment
-- **Runtime:** Java 21, Spring Boot 3.2.0 (`com.oem:ev-warranty-system`), Maven (`pom.xml`).
+- **Runtime:** Java 21, Spring Boot 3.2.0 (`com.vinfast:vinfast-ev-platform`), Maven (`pom.xml`).
 - **Database:** PostgreSQL with Flyway (`src/main/resources/db/migration/V1..Vn`).
 - **Security:** Stateless JWT (`JwtTokenProvider`, `JwtAuthenticationFilter`) + RBAC (`UserRole` enum).
 - **Realtime:** STOMP WebSocket (`/ws`, `/ws/raw`, `/topic`, `/queue`, `/user`).
 
 ## Mandatory Conventions
 1. **Unified Response Contract:**
-   - All new or refactored REST endpoints MUST return `ResponseEntity<ApiResponse<T>>` (from `com.oem.evwarranty.common.dto.ApiResponse`).
+   - All new or refactored REST endpoints MUST return `ResponseEntity<ApiResponse<T>>` (from `com.vinfast.evplatform.common.dto.ApiResponse`).
    - Paginated endpoints MUST use `ApiPagination.fromPage(Page<?>)` (1-based `currentPage`).
    - Never expose raw JPA entities from controllers (always map to DTOs).
 2. **Database & Flyway Migrations:**

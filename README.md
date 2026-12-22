@@ -1,6 +1,6 @@
-# VinFast-BE (`ev-warranty-system`)
+# VinFast-BE (`vinfast-ev-platform`)
 
-Backend REST & STOMP WebSocket cho hệ thống **Quản lý Bảo hành Xe điện (EV Warranty & Service Center)** và **Nền tảng Vận hành Đội xe / Đặt cọc B2C (VinFast EV Platform)**.
+Backend REST & STOMP WebSocket cho hệ thống **VinFast EV Platform** (Quản lý Bảo hành Xe điện & Vận hành Đội xe / Đặt cọc B2C).
 
 ## Công nghệ chính
 - **Runtime & Framework:** Java 21, Spring Boot 3.2.0
@@ -11,7 +11,7 @@ Backend REST & STOMP WebSocket cho hệ thống **Quản lý Bảo hành Xe đi�
 ## Cấu trúc Thư mục
 ```text
 VinFast-BE/
-├── src/main/java/com/oem/evwarranty/
+├── src/main/java/com/vinfast/evplatform/
 │   ├── common/          # Config (Security, JWT, WebSocket, Cache, OpenAPI), DTO, Enums, AOP Audit, Exceptions
 │   └── domain/          # 16 domain modules (analytics, audit, booking, calendar, campaign, chat, claim, client, customer, driver, financial, inventory, preorder, telemetry, user, vehicle)
 ├── src/main/resources/  # application.properties, db/migration/V1..V5

@@ -1,6 +1,6 @@
 # Hướng dẫn Đóng góp - VinFast-BE
 
-Cảm ơn bạn đã đóng góp cho `VinFast-BE` (`ev-warranty-system`).
+Cảm ơn bạn đã đóng góp cho `VinFast-BE` (`vinfast-ev-platform`).
 
 ## 1. Quy trình Git
 - Branch chính: `main` (`https://github.com/KaitoDeus/VinFast-BE.git`).

@@ -8,7 +8,7 @@ Verified architectural facts, conventions, and known technical debt in `VinFast-
 
 ## Known Gaps & Technical Debt
 1. **JWT Config Mismatch:** `.env.example` defines `JWT_SECRET_KEY` / `JWT_EXPIRATION_MS`, whereas `JwtTokenProvider` reads `app.jwt.secret` / `app.jwt.expiration-ms` (unmapped in `application.properties`, falling back to hardcoded defaults).
-2. **Dual API Response Style:** Fleet/B2C endpoints return `ApiResponse<T>` + DTOs + 1-based `ApiPagination`; legacy OEM Warranty/Admin endpoints return raw JPA entities / 0-based `Page<Entity>`.
+2. **Dual API Response Style:** Fleet/B2C endpoints return `ApiResponse<T>` + DTOs + 1-based `ApiPagination`; legacy Warranty/Admin endpoints return raw JPA entities / 0-based `Page<Entity>`.
 3. **Inconsistent Error Payloads:** `GlobalExceptionHandler` returns `{timestamp, status, error, message}` for most errors and `{success, errorCode, error, message}` for auth errors instead of `ApiResponse<T>`.
 4. **Role Prefix & Auth Gaps:**
    - `AuthService.registerUser` assigns `"ROLE_CLIENT"` while `CustomUserDetailsService` prepends `"ROLE_"` to `role.getName()`.
