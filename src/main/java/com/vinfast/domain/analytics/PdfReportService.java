@@ -118,6 +118,13 @@ public class PdfReportService {
     }
 
     @Transactional(readOnly = true)
+    public String getClaimServiceCenter(Long claimId) {
+        return claimRepository.findById(claimId)
+                .map(WarrantyClaim::getServiceCenter)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
     public byte[] generateWarrantyClaimPdf(Long claimId) {
         WarrantyClaim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new EntityNotFoundException("Warranty claim not found: " + claimId));

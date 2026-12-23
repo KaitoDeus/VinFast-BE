@@ -6,6 +6,7 @@ import com.vinfast.domain.user.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -75,7 +76,23 @@ public class InventoryController {
     @PostMapping("/{id}/adjust")
     @Transactional
     @Operation(summary = "Adjust stock level", description = "Adjust stock quantity for an inventory record")
-    public ResponseEntity<ApiResponse<InventoryDTO>> adjustStock(@PathVariable Long id, @RequestParam int adjustment) {
+    public ResponseEntity<ApiResponse<InventoryDTO>> adjustStock(
+            @PathVariable Long id,
+            @RequestParam int adjustment,
+            Authentication auth) {
+        boolean isGlobal = auth != null && auth.getAuthorities().stream().anyMatch(a -> {
+            String role = a.getAuthority();
+            return "ROLE_ADMIN".equals(role) || "ROLE_SUPER_ADMIN".equals(role) || "ROLE_EVM_STAFF".equals(role);
+        });
+        if (!isGlobal) {
+            User user = auth != null ? userService.findByUsername(auth.getName()).orElse(null) : null;
+            Inventory existing = inventoryService.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Inventory not found"));
+            if (user == null || user.getServiceCenter() == null
+                    || !user.getServiceCenter().equalsIgnoreCase(existing.getServiceCenter())) {
+                throw new AccessDeniedException("Không có quyền điều chỉnh tồn kho của trung tâm dịch vụ khác");
+            }
+        }
         Inventory inventory = inventoryService.adjustStock(id, adjustment);
         return ResponseEntity.ok(ApiResponse.success("Đã điều chỉnh số lượng tồn kho", InventoryDTO.fromEntity(inventory)));
     }

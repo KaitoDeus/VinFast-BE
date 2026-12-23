@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -62,8 +63,13 @@ public class WarrantyClaimController {
     @GetMapping("/technicians")
     @Transactional(readOnly = true)
     @Operation(summary = "List available technicians safely (no admin PII)")
-    public ResponseEntity<ApiResponse<List<java.util.Map<String, Object>>>> listTechnicians() {
+    public ResponseEntity<ApiResponse<List<java.util.Map<String, Object>>>> listTechnicians(Authentication auth) {
+        User currentUser = userService.findByUsername(auth.getName()).orElse(null);
+        boolean globalAccess = hasGlobalCenterAccess(auth);
+        String scopedCenter = (!globalAccess && currentUser != null) ? currentUser.getServiceCenter() : null;
+
         List<java.util.Map<String, Object>> list = userService.findByRole("SC_TECHNICIAN").stream()
+                .filter(u -> scopedCenter == null || scopedCenter.isBlank() || scopedCenter.equalsIgnoreCase(u.getServiceCenter()))
                 .map(u -> {
                     java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
                     m.put("id", u.getId());
@@ -98,9 +104,10 @@ public class WarrantyClaimController {
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
     @Operation(summary = "Get claim details", description = "Retrieve warranty claim details by ID")
-    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> getById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> getById(@PathVariable Long id, Authentication auth) {
         WarrantyClaim claim = claimService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+        assertServiceCenterAccess(claim, auth);
         return ResponseEntity.ok(ApiResponse.success(WarrantyClaimResponseDTO.fromEntity(claim)));
     }
 
@@ -109,7 +116,11 @@ public class WarrantyClaimController {
     @Operation(summary = "Update claim", description = "Update an existing warranty claim")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> update(
             @PathVariable Long id,
-            @Valid @RequestBody WarrantyClaim claim) {
+            @Valid @RequestBody WarrantyClaim claim,
+            Authentication auth) {
+        WarrantyClaim existing = claimService.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+        assertServiceCenterAccess(existing, auth);
         WarrantyClaim updated = claimService.updateClaim(id, claim);
         return ResponseEntity.ok(ApiResponse.success("Cập nhật yêu cầu bảo hành thành công", WarrantyClaimResponseDTO.fromEntity(updated)));
     }
@@ -117,7 +128,10 @@ public class WarrantyClaimController {
     @PostMapping("/{id}/submit")
     @Transactional
     @Operation(summary = "Submit claim", description = "Submit a draft warranty claim for review by manufacturer")
-    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> submit(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> submit(@PathVariable Long id, Authentication auth) {
+        WarrantyClaim existing = claimService.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+        assertServiceCenterAccess(existing, auth);
         WarrantyClaim submitted = claimService.submitClaim(id);
         return ResponseEntity.ok(ApiResponse.success("Gửi yêu cầu bảo hành thành công", WarrantyClaimResponseDTO.fromEntity(submitted)));
     }
@@ -127,7 +141,11 @@ public class WarrantyClaimController {
     @Operation(summary = "Assign technician", description = "Assign a technician to perform work on the claim")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> assignTechnician(
             @PathVariable Long id,
-            @RequestParam Long technicianId) {
+            @RequestParam Long technicianId,
+            Authentication auth) {
+        WarrantyClaim existing = claimService.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+        assertServiceCenterAccess(existing, auth);
         WarrantyClaim assigned = claimService.assignTechnician(id, technicianId);
         return ResponseEntity.ok(ApiResponse.success("Phân công kỹ thuật viên thành công", WarrantyClaimResponseDTO.fromEntity(assigned)));
     }
@@ -135,8 +153,30 @@ public class WarrantyClaimController {
     @PostMapping("/{id}/complete")
     @Transactional
     @Operation(summary = "Complete claim", description = "Mark a warranty claim as completed after repair work")
-    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> complete(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> complete(@PathVariable Long id, Authentication auth) {
+        WarrantyClaim existing = claimService.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+        assertServiceCenterAccess(existing, auth);
         WarrantyClaim completed = claimService.completeClaim(id);
         return ResponseEntity.ok(ApiResponse.success("Hoàn tất bảo hành thành công", WarrantyClaimResponseDTO.fromEntity(completed)));
+    }
+
+    private boolean hasGlobalCenterAccess(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> {
+            String role = a.getAuthority();
+            return "ROLE_ADMIN".equals(role)
+                    || "ROLE_SUPER_ADMIN".equals(role)
+                    || "ROLE_EVM_STAFF".equals(role)
+                    || "ROLE_FLEET_MANAGER".equals(role);
+        });
+    }
+
+    private void assertServiceCenterAccess(WarrantyClaim claim, Authentication auth) {
+        if (hasGlobalCenterAccess(auth)) return;
+        User user = auth != null ? userService.findByUsername(auth.getName()).orElse(null) : null;
+        if (user == null || user.getServiceCenter() == null || claim.getServiceCenter() == null
+                || !user.getServiceCenter().equalsIgnoreCase(claim.getServiceCenter())) {
+            throw new AccessDeniedException("Không có quyền truy cập hồ sơ của trung tâm dịch vụ khác");
+        }
     }
 }

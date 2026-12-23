@@ -1,13 +1,17 @@
 package com.vinfast.domain.analytics;
 
 import com.vinfast.common.dto.ApiResponse;
+import com.vinfast.domain.user.User;
+import com.vinfast.domain.user.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,15 +31,18 @@ public class ReportsRestController {
     private final AIPredictionService aiService;
     private final PerformanceService performanceService;
     private final PdfReportService pdfReportService;
+    private final UserService userService;
 
     public ReportsRestController(ReportService reportService,
                                  AIPredictionService aiService,
                                  PerformanceService performanceService,
-                                 PdfReportService pdfReportService) {
+                                 PdfReportService pdfReportService,
+                                 UserService userService) {
         this.reportService = reportService;
         this.aiService = aiService;
         this.performanceService = performanceService;
         this.pdfReportService = pdfReportService;
+        this.userService = userService;
     }
 
     @GetMapping("/dashboard")
@@ -101,7 +108,22 @@ public class ReportsRestController {
     @GetMapping(value = "/claims/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'EVM_STAFF', 'SC_STAFF', 'SC_TECHNICIAN', 'FLEET_MANAGER')")
     @Operation(summary = "Download server-generated Warranty Claim Report PDF")
-    public ResponseEntity<byte[]> downloadClaimPdf(@PathVariable Long id) {
+    public ResponseEntity<byte[]> downloadClaimPdf(@PathVariable Long id, Authentication auth) {
+        boolean globalAccess = auth != null && auth.getAuthorities().stream().anyMatch(a -> {
+            String role = a.getAuthority();
+            return "ROLE_ADMIN".equals(role)
+                    || "ROLE_SUPER_ADMIN".equals(role)
+                    || "ROLE_EVM_STAFF".equals(role)
+                    || "ROLE_FLEET_MANAGER".equals(role);
+        });
+        if (!globalAccess) {
+            User user = auth != null ? userService.findByUsername(auth.getName()).orElse(null) : null;
+            String center = pdfReportService.getClaimServiceCenter(id);
+            if (user == null || user.getServiceCenter() == null || center == null
+                    || !user.getServiceCenter().equalsIgnoreCase(center)) {
+                throw new AccessDeniedException("Không có quyền tải biên bản của trung tâm dịch vụ khác");
+            }
+        }
         byte[] pdf = pdfReportService.generateWarrantyClaimPdf(id);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
