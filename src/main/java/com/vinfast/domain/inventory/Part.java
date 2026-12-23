@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Part entity representing parts in the OEM catalog.
+ * Part entity representing parts in the VinFast catalog.
  * Each part has a unique part number and can be covered by warranty.
  */
 @Entity
@@ -88,6 +88,7 @@ public class Part {
     public enum PartCategory {
         BATTERY,
         MOTOR,
+        POWERTRAIN,
         CONTROLLER,
         CHARGER,
         SUSPENSION,
