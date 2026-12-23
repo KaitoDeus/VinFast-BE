@@ -1,7 +1,14 @@
 # Changelog — VinFast-BE
 
-## [1.0.0] — 2026-12-24 (MVP Complete)
+## [1.0.0] — 2026-12-24 (Production-Ready Release)
 ### Added
+- **Server-side PDF & Branch Analytics:** `PdfReportService` (`OpenPDF 2.0.3` + `ttf-dejavu` Unicode font) exposing `GET /api/v1/reports/invoices/{id}/pdf`, `GET /api/v1/reports/claims/{id}/pdf`, and `GET /api/v1/reports/branch-comparison`.
+- **Production Hardening & Ops:**
+  - Strict multi-center (`serviceCenter`) isolation across `WarrantyClaimController`, `InventoryController`, `/sc/claims/technicians`, and `/reports/claims/{id}/pdf`.
+  - Per-IP sliding-window `RateLimitFilter` (`429 Too Many Requests`) protecting `/api/v1/auth/**` & `/api/v1/portal/**`.
+  - Scheduled jobs (`@EnableScheduling`): `PaymentReconciliationService` (expires stale `PENDING` gateway transactions) and `MaintenanceReminderScheduler` (daily overdue invoice email reminders).
+  - Optional `X-Device-Api-Key` verification for IoT/MQTT webhook ingestion on `POST /api/v1/tracking/telemetry`.
+  - Production artifacts: `application-prod.properties`, `.env.prod.example`, `docker-compose.prod.yml` (PostgreSQL 16 + Redis 7 + MinIO + Prometheus + Grafana), `monitoring/prometheus.yml`, `scripts/backup-postgres.sh`, `docs/PRODUCTION_RUNBOOK.md`, and `.github/workflows/cd.yml` (GHCR publish + gated SSH deploy).
 - **Online Payments (`V9`):** `PaymentTransaction` entity, `PaymentGatewayService` (VNPay HMAC-SHA512, MoMo & Stripe HMAC-SHA256, idempotent webhooks, `PAYMENT_SANDBOX_MODE=true` local checkout), `PaymentController`.
 - **Customer Portal API:** Public endpoints `/api/v1/portal/warranty-lookup`, `/api/v1/portal/preorder-lookup`, `POST /api/v1/portal/appointments`.
 - **Warranty & Supply Chain Controllers:** `AppointmentController`, `SupplyChainController`, `WarrantyPolicyController`, plus safe `GET /api/v1/sc/claims/technicians`.

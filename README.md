@@ -58,5 +58,6 @@ mvn -B test
 - [Đặc tả Yêu cầu & Diagrams (`docs/SRS.md`)](docs/SRS.md)
 - [Tham chiếu REST API (`docs/API_REFERENCE.md`)](docs/API_REFERENCE.md)
 - [Kiến trúc Hệ thống (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
+- [Hướng dẫn Triển khai Production (`docs/PRODUCTION_RUNBOOK.md`)](docs/PRODUCTION_RUNBOOK.md) (`docker-compose.prod.yml`, `.env.prod.example`, `scripts/backup-postgres.sh`, `.github/workflows/cd.yml`)
 - [Lộ trình & Tiến độ (`ROADMAP.md`)](ROADMAP.md) · [Changelog (`CHANGELOG.md`)](CHANGELOG.md)
 - [Hướng dẫn Đóng góp (`CONTRIBUTING.md`)](CONTRIBUTING.md) · [Quy chuẩn AI Agent (`AGENTS.md`)](AGENTS.md)
