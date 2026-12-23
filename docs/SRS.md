@@ -1,166 +1,94 @@
 # Tài liệu Đặc tả Yêu cầu Phần mềm (SRS) — VinFast-BE
-## Hệ thống Quản lý Bảo hành Xe điện & Vận hành Đội xe (`vinfast-be`)
 
-**Phiên bản:** 1.0.0  
-**Ngày cập nhật:** 2026-12-23  
-**Vai trò biên soạn:** Senior Business Analyst  
-**Phạm vi:** Repository [VinFast-BE](https://github.com/KaitoDeus/VinFast-BE)
+**Phiên bản:** 1.0.0 (MVP Verified)  
+**Ngày cập nhật:** 2026-12-24  
+**Repository:** [VinFast-BE](https://github.com/KaitoDeus/VinFast-BE)
 
 ---
 
-## 1. Giới thiệu & Bối cảnh Hệ thống
+## 1. Tổng quan & Phân vai (`UserRole`)
 
-### 1.1 Mục đích
-Tài liệu đặc tả yêu cầu phần mềm cho Backend `VinFast-BE` theo hướng **As-Is (Hiện trạng code)** và **To-Be (Chuẩn hóa & Tích hợp với VinFast-FE)**. Backend hiện phục vụ đồng thời 2 phân hệ nghiệp vụ:
-1. **EV Warranty & Service Center:** Quản lý bảo hành từ hãng (VinFast/EVM) đến Trung tâm dịch vụ (SC), kho linh kiện, chiến dịch dịch vụ, dự đoán lỗi AI và nhật ký kiểm toán.
-2. **EV Fleet, Rental & B2C Pre-order:** API phục vụ Landing Page đặt cọc (`PreOrder`) và Dashboard vận hành đội xe (`Booking`, `Calendar`, `Client`, `Driver`, `Financial`, `Telemetry`, `Chat`).
+`VinFast-BE` cung cấp REST API và STOMP WebSocket cho cả hai phân hệ: **Quản lý Bảo hành & Trung tâm Dịch vụ** và **Vận hành Đội xe, Đặt cọc B2C, Thanh toán Trực tuyến & Cổng Khách hàng**.
 
-### 1.2 Bảng phân vai Người dùng (`UserRole`)
-
-| Vai trò | Phân hệ | Quyền hạn chính |
-| :--- | :--- | :--- |
-| `SUPER_ADMIN` / `ADMIN` | Toàn hệ thống | Quản trị user, chiến dịch, claims, xe, khách hàng, phụ tùng, audit logs (`/api/v1/admin/**`). |
-| `EVM_STAFF` | Warranty (Hãng) | Quản lý phụ tùng gốc (`/api/v1/evm/parts`), chiến dịch (`/api/v1/evm/campaigns`), duyệt/từ chối claim (`/api/v1/evm/claims`). |
-| `SC_STAFF` | Warranty (SC) | Tiếp nhận khách hàng/xe, tạo & gửi claim (`/api/v1/sc/claims`), quản lý kho SC (`/api/v1/sc/inventory`). |
-| `SC_TECHNICIAN` | Warranty (SC) | Nhận phân công sửa chữa, cập nhật linh kiện xe, hoàn tất claim (`/api/v1/sctech/**`). |
-| `FLEET_MANAGER` | Fleet & Rental | Theo dõi tổng quan tài chính, doanh thu, chi phí và đội xe. |
-| `DISPATCHER` | Fleet & Rental | Điều phối booking, gán tài xế, quản lý lịch trình và theo dõi GPS. |
-| `DRIVER` | Fleet & Rental | Cập nhật trạng thái trực (`DriverDutyStatus`), xem lịch và chat. |
-| `CLIENT` | B2C & Rental | Đặt cọc xe (`PreOrder`), đặt thuê xe (`Booking`) và thanh toán hóa đơn (`Invoice`). |
+| Vai trò | Quyền hạn chính (đã verify RBAC 5 role) |
+| :--- | :--- |
+| `ADMIN` / `SUPER_ADMIN` | Toàn quyền hệ thống (`/api/v1/admin/**`, reports, preorders, financials, warranty, fleet). |
+| `EVM_STAFF` | Danh mục phụ tùng (`/evm/parts`), điều phối kho (`/evm/allocations`), chiến dịch (`/evm/campaigns`), chính sách (`/warranty-policies`), duyệt/từ chối claim (`/evm/claims`), xem tồn kho SC (`GET /sc/inventory`). |
+| `SC_STAFF` | Tiếp nhận xe/khách hàng, tạo/gửi/phân công claim (`/sc/claims`, `GET /sc/claims/technicians`), quản lý kho SC (`/sc/inventory`), xem danh mục phụ tùng & phân bổ (`GET /evm/parts`, `GET /evm/allocations`), quản lý booking. |
+| `SC_TECHNICIAN` | Xem claim được giao (`GET /sc/claims/**`), cập nhật linh kiện xe, hoàn tất sửa chữa (`POST /sc/claims/{id}/complete`), tra cứu xe & trạm sạc. |
+| `CLIENT` | Tra cứu bảo hành/đặt cọc công khai (`/api/v1/portal/**`), đặt lịch bảo dưỡng, xem/quản lý booking cá nhân, thanh toán hóa đơn online, cập nhật hồ sơ cá nhân (`/auth/me`). |
 
 ---
 
-## 2. Kiến trúc & Luồng Nghiệp vụ (Diagrams)
-
-### 2.1 Kiến trúc Backend (`VinFast-BE`)
+## 2. Kiến trúc & Luồng Nghiệp vụ
 
 ```mermaid
 flowchart TB
-    FE["Client / VinFast-FE"] -->|"HTTPS REST (/api/v1/**)"| SEC["SecurityConfig + JwtAuthenticationFilter"]
-    FE <-->|"STOMP WebSocket (/ws, /ws/raw)"| WS["WebSocketConfig + ChatWebSocketController"]
+    FE["VinFast-FE (Next.js 16.5.3)"] -->|"REST /api/v1/** (JWT Bearer)"| SEC["SecurityConfig + JwtAuthenticationFilter"]
+    FE <-->|"STOMP /ws, /ws/raw (JWT ChannelInterceptor)"| WS["WebSocketConfig + Chat/Telemetry"]
+    GW["VNPay / MoMo / Stripe Webhooks"] -->|"HMAC-SHA512 / SHA256"| PAY["PaymentGatewayService"]
 
-    subgraph Core["Common Layer"]
+    subgraph Infra["Hạ tầng Cross-Cutting"]
         SEC --> EXC["GlobalExceptionHandler"]
         AOP["AuditAspect (@Auditable)"] --> AUDIT["AuditLogService"]
-        CACHE["ConcurrentMapCacheManager"]
-        FS["FileStorageService (uploads/attachments)"]
+        MAIL["Mailpit SMTP (OTP & PreOrder HTML)"]
+        FS["FileStorageService (ClaimAttachment)"]
     end
 
-    subgraph Domains["16 Domain Modules"]
-        WARR["Warranty: claim, campaign, customer, inventory, vehicle, analytics, audit"]
-        FLEET["Fleet & B2C: booking, calendar, client, driver, financial, preorder, telemetry, chat, user"]
+    subgraph Modules["Domain Modules (18 modules)"]
+        W["Warranty: claim, campaign, policy, appointment, inventory, supply-chain, customer, analytics, audit"]
+        F["Fleet & B2C: preorder, payment, portal, booking, calendar, client, driver, financial, telemetry, chat, user, vehicle"]
     end
 
-    SEC --> WARR
-    SEC --> FLEET
-    WARR --> DB[("PostgreSQL + Flyway V1-V5")]
-    FLEET --> DB
-    WARR --> FS
-    FLEET --> CACHE
+    SEC --> W
+    SEC --> F
+    W --> DB[("PostgreSQL 16 + Flyway V1–V11")]
+    F --> DB
+    PAY --> DB
 ```
 
-### 2.2 Vòng đời Yêu cầu Bảo hành (`WarrantyClaim`)
-
+### Vòng đời `WarrantyClaim`
 ```mermaid
 stateDiagram-v2
     [*] --> DRAFT: SC_STAFF tạo claim
-    DRAFT --> SUBMITTED: SC_STAFF gửi yêu cầu (/submit)
+    DRAFT --> SUBMITTED: POST /sc/claims/{id}/submit
     SUBMITTED --> UNDER_REVIEW: EVM_STAFF tiếp nhận
-    UNDER_REVIEW --> APPROVED: EVM_STAFF duyệt (/approve)
-    UNDER_REVIEW --> REJECTED: EVM_STAFF từ chối (/reject)
-    APPROVED --> ASSIGNED: Phân công kỹ thuật viên (/assign)
-    ASSIGNED --> IN_PROGRESS: SC_TECHNICIAN xử lý
-    IN_PROGRESS --> COMPLETED: Hoàn tất sửa chữa (/complete)
+    UNDER_REVIEW --> APPROVED: POST /evm/claims/{id}/approve
+    UNDER_REVIEW --> REJECTED: POST /evm/claims/{id}/reject
+    APPROVED --> IN_PROGRESS: Assign KTV / xử lý
+    IN_PROGRESS --> COMPLETED: POST /sc/claims/{id}/complete
     REJECTED --> [*]
     COMPLETED --> [*]
 ```
 
-### 2.3 Luồng B2C Pre-order & Auto-Provisioning (`To-Be`)
-
+### Luồng Thanh toán Trực tuyến & Webhook Idempotent
 ```mermaid
 sequenceDiagram
-    actor Guest as Khách hàng
-    participant API as PreOrderController
-    participant SVC as PreOrderService
-    participant DB as PostgreSQL
-    participant Mail as JavaMailSender (Async)
+    actor User as Người dùng
+    participant FE as VinFast-FE
+    participant BE as PaymentController
+    participant SVC as PaymentGatewayService
 
-    Guest->>API: POST /api/v1/preorders
-    API->>SVC: createPreOrder(dto)
-    SVC->>DB: Lưu PreOrder (PENDING)
-    alt Email chưa có tài khoản
-        SVC->>DB: Tạo User (CLIENT) + ClientProfile
-    end
-    SVC-->>Mail: Gửi email xác nhận bất đồng bộ
-    SVC-->>API: Trả PreOrderDTO (không trả temporaryPassword)
-    API-->>Guest: 201 Created (ApiResponse<PreOrderDTO>)
-```
-
-### 2.4 Vòng đời Đặt xe (`BookingStatus`)
-
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING: Tạo Booking
-    PENDING --> CONFIRMED: Xác nhận đơn
-    PENDING --> CANCELLED: Hủy đơn
-    CONFIRMED --> IN_PROGRESS: Bàn giao xe
-    IN_PROGRESS --> COMPLETED: Hoàn tất & Sinh Invoice
-    COMPLETED --> [*]
-    CANCELLED --> [*]
-```
-
-### 2.5 Sơ đồ Thực thể Liên kết (ERD Cốt lõi)
-
-```mermaid
-erDiagram
-    USERS ||--o| CLIENT_PROFILES : "1:1"
-    USERS ||--o| DRIVER_PROFILES : "1:1"
-    USERS ||--o{ PRE_ORDERS : "places"
-    USERS ||--o{ AUDIT_LOGS : "triggers"
-
-    VEHICLES ||--o{ VEHICLE_PARTS : "contains"
-    PARTS ||--o{ VEHICLE_PARTS : "installed_as"
-    PARTS ||--o{ INVENTORY : "stocked_in"
-    VEHICLES ||--o{ TELEMETRY_LOGS : "emits"
-
-    CUSTOMERS ||--o{ WARRANTY_CLAIMS : "owns"
-    VEHICLES ||--o{ WARRANTY_CLAIMS : "subject_of"
-    WARRANTY_CLAIMS ||--o{ CLAIM_ATTACHMENTS : "has"
-    WARRANTY_CLAIMS ||--o{ PART_ALLOCATIONS : "uses"
-
-    CLIENT_PROFILES ||--o{ BOOKINGS : "books"
-    VEHICLES ||--o{ BOOKINGS : "assigned_to"
-    DRIVER_PROFILES ||--o{ BOOKINGS : "drives"
-    BOOKINGS ||--o| INVOICES : "generates"
+    User->>FE: Chọn VNPay / MoMo / Stripe
+    FE->>BE: POST /api/v1/payments/checkout
+    BE->>SVC: Tạo PaymentTransaction (PENDING) + ký HMAC
+    SVC-->>FE: paymentUrl (Sandbox / Gateway)
+    User->>FE: Xác nhận thanh toán
+    FE->>BE: Webhook / Sandbox callback (HMAC verify)
+    SVC->>SVC: Kiểm tra idempotency + cập nhật Invoice PAID / PreOrder CONFIRMED
 ```
 
 ---
 
-## 3. Yêu cầu Chức năng (Functional Requirements)
+## 3. Yêu cầu Chức năng (Tất cả đã triển khai)
+- **FR-01 (Auth & Profile):** Login, Register, Logout, Refresh token, Forgot/Reset OTP qua Mailpit HTML email, `GET/PUT /auth/me`, `POST /auth/me/password`.
+- **FR-02 (B2C PreOrder & Portal):** `POST /api/v1/preorders` (không lộ mật khẩu), `POST /api/v1/preorders/{id}/convert` sang `Booking`, public `/api/v1/portal/{warranty-lookup,preorder-lookup,appointments}`.
+- **FR-03 (Fleet & Financials):** CRUD `Vehicles` (đa hãng, biển số & ảnh thật), `Bookings`, `Clients`, `Drivers`, `CalendarEvents` (DB-backed), `Invoices`, `Expenses` (tiền tệ VNĐ `NUMERIC(15,2)`).
+- **FR-04 (Online Payments):** VNPay (HMAC-SHA512), MoMo/Stripe (HMAC-SHA256), `PAYMENT_SANDBOX_MODE=true` local checkout & lịch sử giao dịch.
+- **FR-05 (Warranty & Supply Chain):** `Claims` + `Attachments`, `Technicians` safe list, `Parts`, `Inventory`, `PartAllocations`, `ServiceCampaigns`, `WarrantyPolicies`, `Appointments`.
+- **FR-06 (Realtime, AI & Audit):** STOMP `/topic/telemetry/fleet` & `/topic/messages.{id}`, AI Failure Prediction, Reports CSV data API, `@Auditable` Audit Logs.
 
-### 3.1 Phân hệ Warranty & Service Center
-- **FR-W01 (Vehicle & Parts):** CRUD xe, tìm kiếm, cập nhật số km, kiểm tra bảo hành và linh kiện gắn trên xe (`/api/v1/vehicles`, `/api/v1/sc/vehicles`, `/api/v1/sc/vehicles/{vehicleId}/parts`).
-- **FR-W02 (Parts & Inventory):** Quản lý danh mục linh kiện (`/api/v1/evm/parts`) và tồn kho Service Center (`/api/v1/sc/inventory`).
-- **FR-W03 (Warranty Claims & Attachments):** Tạo/cập nhật/submit/assign/complete claim (`/api/v1/sc/claims`), approve/reject (`/api/v1/evm/claims`), tải lên/xuống chứng từ (`/api/v1/claims/{claimId}/attachments`).
-- **FR-W04 (Campaigns & Customers):** Quản lý chiến dịch triệu hồi/dịch vụ (`/api/v1/evm/campaigns`, `/api/v1/campaigns`) và khách hàng bảo hành (`/api/v1/sc/customers`).
-- **FR-W05 (AI Analytics & Audit):** Dự đoán rủi ro hỏng hóc (`/api/v1/ai/predict/{vehicleId}`), báo cáo (`/api/v1/reports/*`, `/api/v1/dashboard`) và truy vấn audit log (`/api/v1/audit/*`).
-
-### 3.2 Phân hệ Fleet, Rental & B2C Pre-order
-- **FR-F01 (Auth & Admin):** Đăng nhập, đăng ký, quên mật khẩu OTP, `/me`, logout (`/api/v1/auth/*`) và quản trị (`/api/v1/admin/*`).
-- **FR-F02 (PreOrder):** Đặt cọc công khai `POST /api/v1/preorders`, quản lý trạng thái đơn đặt cọc.
-- **FR-F03 (Bookings, Clients, Drivers, Calendar):** Quản lý đặt xe (`/api/v1/bookings`), hồ sơ khách thuê (`/api/v1/clients`), tài xế (`/api/v1/drivers`) và lịch tổng hợp (`/api/v1/calendar/events`).
-- **FR-F04 (Financials, Telemetry, Chat):** Hóa đơn & chi phí (`/api/v1/financials/overview`, `/api/v1/invoices`, `/api/v1/expenses`), GPS telemetry + trạm sạc (`/api/v1/tracking/*`, STOMP `/topic/telemetry/fleet`), và chat (`/api/v1/messages/*`, STOMP `/chat.sendMessage`).
-
----
-
-## 4. Phân tích Gap Hiện trạng (As-Is) & Lộ trình Chuẩn hóa (To-Be)
-
-1. **Lệch cấu hình JWT:** `.env.example` dùng `JWT_SECRET_KEY` / `JWT_EXPIRATION_MS`, nhưng `JwtTokenProvider` đọc `app.jwt.secret` / `app.jwt.expiration-ms` (chưa map trong `application.properties`).
-2. **Hai chuẩn Response:** Fleet/B2C trả `ApiResponse<T>` (1-based), trong khi Warranty/Admin trả raw JPA entity (0-based) và `GlobalExceptionHandler` chưa đồng nhất về `ApiResponse`.
-3. **Lỗ hổng Auth & Security:**
-   - `POST /api/v1/preorders` (public) đang trả `temporaryPassword` trong response.
-   - `AuthService.registerUser` gán `"ROLE_CLIENT"` trong khi `CustomUserDetailsService` tự thêm prefix `"ROLE_"`.
-   - `AuthService.sendPasswordResetOtp` lưu OTP nhưng chưa gửi email; thiếu `/refresh` endpoint.
-   - `CalendarController`, `TelemetryController`, `ReportsRestController`, `PredictionController`, `DashboardController` thiếu `@PreAuthorize`.
-4. **OpenAPI & DDL:** `OpenApiConfig` dùng `basicAuth` và thiếu prefix `/api/v1`; `ddl-auto=update` chạy song song Flyway.
-5. **Encoding & Stubs:** `FailurePredictionServiceImpl.java` có mojibake tiếng Việt; `EvmClaimController.list` bỏ qua param `status`; `CalendarService.manualEvents` lưu in-memory; `FinancialService` & `AIPredictionService` có dữ liệu giả lập.
+## 4. Yêu cầu Phi chức năng (Verified)
+- `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.open-in-view=false`, Flyway `V1`–`V11`.
+- Java `25` LTS + Spring Boot `3.5.5`, `0` javac deprecation warnings.
+- `mvn -B test` PASS (`98/98` tests trong Docker PostgreSQL `16`), GitHub Actions CI tự động chạy mỗi PR/push.

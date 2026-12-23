@@ -1,72 +1,16 @@
-# Engineering Conventions & Coding Guidelines
+# Engineering Conventions & Coding Guidelines — VinFast-BE
 
-## 1. Java 21 & Spring Boot 3 Best Practices
-
-### 1.1 Class & Component Architecture
-- Prefer **immutable objects** where possible (using Java records or Lombok `@Builder` + `@Getter`).
-- Keep services stateless and transactional:
-  ```java
-  @Service
-  @Transactional
-  public class VehicleService {
-      private final VehicleRepository vehicleRepository;
-      
-      public VehicleService(VehicleRepository vehicleRepository) {
-          this.vehicleRepository = vehicleRepository;
-      }
-  }
-  ```
-
-### 1.2 DTO & Presentation Layer
-- **Mandate**: Never expose `@Entity` objects to REST responses.
-- Implement explicit mappers (`*Mapper.java`) as Spring `@Component` beans.
-- Avoid passing entity instances across architectural boundaries.
-
-### 1.3 Validation & Preconditions
-- Validate inputs using standard `jakarta.validation.constraints` (`@NotNull`, `@NotBlank`, `@Size`, `@Min`).
-- Business rule violations must throw descriptive runtime exceptions:
-  ```java
-  if (!isValidVin(vin)) {
-      throw new IllegalArgumentException("Invalid VIN format: " + vin);
-  }
-  ```
-
----
+## 1. Java 25 & Spring Boot 3.5 Best Practices
+- **Constructor Injection:** Use `private final` fields with constructor injection (or `@RequiredArgsConstructor`). Avoid field `@Autowired`.
+- **DTO & Response Contract:** Never expose `@Entity` instances from controllers; return `ResponseEntity<ApiResponse<T>>` using explicit `*Mapper.java` components and `ApiPagination` (1-based) or `VIA_DTO`.
+- **Validation:** Annotate request DTOs with `jakarta.validation.constraints` (`@NotNull`, `@NotBlank`, `@Size`, `@Min`) and throw descriptive exceptions mapped by `GlobalExceptionHandler`.
+- **Transactions (`open-in-view=false`):** Ensure services/controllers mapping lazy associations run inside `@Transactional` or `@Transactional(readOnly = true)`.
+- **Security Config:** Use `new DaoAuthenticationProvider(userDetailsService)` (avoid deprecated no-arg constructor) and keep strict cross-role RBAC rules aligned with `VinFast-FE`.
+- **UTF-8 & Env Config:** Keep Vietnamese strings UTF-8 encoded and read frontend origins via `${app.frontend.url:${FRONTEND_URL:http://localhost:3000}}`.
 
 ## 2. Testing Guidelines
+- **Web Slice (`@WebMvcTest`):** Use `@MockitoBean` (`org.springframework.test.context.bean.override.mockito.MockitoBean`, never `@MockBean`), `@WithMockUser`, and `.with(csrf())` for mutating HTTP verbs.
+- **Integration (`@SpringBootTest`):** Annotate mutating tests with `@Transactional` so runs stay isolated and never pollute PostgreSQL demo seed rows.
 
-### 2.1 Web Slice Tests (`@WebMvcTest`)
-- Focus exclusively on the Controller layer, parameter parsing, HTTP status codes, and JSON serialization.
-- Always include `.with(csrf())` for mutating verbs to account for Spring Security CSRF expectations in web slices:
-  ```java
-  mockMvc.perform(post("/api/v1/sc/vehicles")
-          .with(csrf())
-          .contentType(MediaType.APPLICATION_JSON)
-          .content(payload))
-      .andExpect(status().isCreated());
-  ```
-- Use `@WithMockUser(roles = "SC_STAFF")` to simulate authenticated principals.
-
-### 2.2 Integration Tests (`@SpringBootTest`)
-- Use `@SpringBootTest` + `@AutoConfigureMockMvc` against the full application context.
-- Verify end-to-end flows: Authentication -> JWT generation -> Protected endpoint consumption -> Audit record verification.
-
----
-
-## 3. Git & Pull Request Standards
-
-### 3.1 Commit Format
-```
-<type>(<scope>): <short summary in present tense>
-
-- Detailed bullet point 1
-- Detailed bullet point 2
-```
-
-### 3.2 Commit Types
-- `feat`: Addition of new API endpoints, domain models, or business capabilities.
-- `fix`: Resolution of bugs, exception fixes, or schema constraint corrections.
-- `test`: Addition or refactoring of unit, integration, or security tests.
-- `refactor`: Structural improvements with zero behavior change.
-- `docs`: Documentation, swagger updates, `.claude` instructions.
-- `chore`: Build dependencies, Flyway adjustments, CI scripts.
+## 3. Git & PR Standards
+Conventional Commits: `feat(scope): ...`, `fix(scope): ...`, `test(scope): ...`, `refactor(scope): ...`, `docs(scope): ...`, `chore(scope): ...`. Always pass `mvn -B test` (also enforced by `.github/workflows/ci.yml`).

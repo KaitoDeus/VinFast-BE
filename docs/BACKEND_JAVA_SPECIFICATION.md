@@ -1,11 +1,12 @@
 # TÀI LIỆU ĐẶC TẢ KỸ THUẬT BACKEND JAVA (SPRING BOOT)
-# DỰ ÁN: HỆ THỐNG QUẢN TRỊ & VẬN HÀNH ĐỘI XE ĐIỆN VINFAST (VINFAST EV PLATFORM)
+# DỰ ÁN: HỆ THỐNG QUẢN TRỊ & VẬN HÀNH ĐỘI XE VINFAST
 
+> **Ghi chú trạng thái (2026-12-24):** Bản đặc tả gốc bên dưới là thiết kế ban đầu. Phiên bản triển khai thực tế tại `VinFast-BE` đã hoàn tất MVP v1.0 trên **Java 25 LTS**, **Spring Boot 3.5.5**, **PostgreSQL 16 + Flyway `V1`–`V11`**, **Mailpit SMTP**, **VNPay/MoMo/Stripe HMAC + Sandbox**. Xem tài liệu live mới nhất tại [`README.md`](../README.md), [`docs/API_REFERENCE.md`](API_REFERENCE.md) và [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
 > **Dành cho:** Đội ngũ Kỹ sư Backend Java (Backend Development Team)  
 > **Phiên bản tài liệu:** v1.0.0  
-> **Đồng bộ với Frontend:** Next.js 16 (App Router), Tailwind CSS v4, TypeScript 5  
-> **Repository:** `https://github.com/KaitoDeus/VinFast-FE`  
-> **Ngày phát hành:** 15/08/2026
+> **Đồng bộ với Frontend:** Next.js 16.5.3 (App Router), Tailwind CSS v4, TypeScript 5  
+> **Repository:** `https://github.com/KaitoDeus/VinFast-BE`  
+> **Ngày cập nhật:** 24/12/2026
 
 ---
 
@@ -35,7 +36,7 @@
 
 Phía Frontend đã hoàn thiện 100% giao diện, tương tác và mô hình dữ liệu (TypeScript Interfaces). Phía Backend Java cần xây dựng hệ thống theo tiêu chuẩn **Clean Architecture / Hexagonal Architecture** với ngăn xếp công nghệ khuyến nghị sau:
 
-- **Ngôn ngữ:** Java 17 hoặc Java 21 (LTS)
+- **Ngôn ngữ:** Java 25 (LTS) — *đã triển khai thực tế trên Java 25 LTS / Spring Boot 3.5.5*
 - **Framework cốt lõi:** Spring Boot 3.3.x (Spring Web, Spring Data JPA, Spring Security 6)
 - **Cơ sở dữ liệu:** PostgreSQL 15+ (Hỗ trợ PostGIS cho tính năng bản đồ tọa độ GPS)
 - **Caching & Session:** Redis (Quản lý Blacklist JWT Token, Rate-limit gửi OTP, Cache tọa độ GPS xe chạy)

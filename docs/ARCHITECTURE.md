@@ -1,87 +1,54 @@
-# System Architecture & Technical Specifications
+# System Architecture & Technical Specifications — VinFast-BE
 
-## 1. High-Level Architectural Topology
+## 1. High-Level Topology
 
-The EV Warranty System is designed as an API-first, domain-centric backend architecture with strict boundary isolation between business modules:
+`VinFast-BE` runs **Java 25 LTS / Spring Boot 3.5.5** against **PostgreSQL 16** with **Flyway `V1`–`V11`** and **Mailpit SMTP**:
 
-```
-                  +-------------------------------------------------+
-                  |          Client Layer (API Consumers)           |
-                  |     (Mobile Apps / Dealership Web / Admin)      |
-                  +-------------------------------------------------+
-                                           |
-                                [HTTPS / JWT Bearer]
-                                           v
-+---------------------------------------------------------------------------------+
-|                       Spring Boot 3.2.0 API Gateway & Security                  |
-|  - JwtAuthenticationFilter (Token Parsing & SecurityContext population)         |
-|  - SecurityConfig (Stateless Filter Chain, RBAC endpoint routing)               |
-|  - GlobalExceptionHandler (RFC 7807 ProblemDetails / Unified JSON errors)       |
-|  - AuditAspect (AOP interception for @Auditable actions)                        |
-+---------------------------------------------------------------------------------+
-                                           |
-    +-------------------+------------------+------------------+-------------------+
-    |                   |                  |                  |                   |
-    v                   v                  v                  v                   v
-+------------+   +--------------+   +--------------+   +--------------+   +---------------+
-|   User &   |   |   Vehicle    |   |   Warranty   |   |   Parts &    |   |   Analytics   |
-|    Auth    |   |   & Parts    |   |    Claims    |   |  Inventory   |   |   & AI Engine |
-|   Domain   |   |    Domain    |   |    Domain    |   |    Domain    |   |    Domain     |
-+------------+   +--------------+   +--------------+   +--------------+   +---------------+
-    |                   |                  |                  |                   |
-    +-------------------+------------------+------------------+-------------------+
-                                           |
-                              [Spring Data JPA Repositories]
-                                           |
-                                           v
-+---------------------------------------------------------------------------------+
-|                         PostgreSQL 17+ Relational Database                      |
-|  - Schema managed via Flyway Migrations (V1 Initial, V2 Add Columns, V3 ...)     |
-|  - Tables: users, roles, vehicles, vehicle_parts, parts, inventory, ...          |
-+---------------------------------------------------------------------------------+
+```text
+VinFast-FE (Next.js 16.5.3) / External Payment Webhooks
+        │
+        ├── HTTPS REST (/api/v1/**) ──> SecurityConfig + JwtAuthenticationFilter
+        │                               + GlobalExceptionHandler + AuditAspect (@Auditable)
+        └── STOMP WS (/ws, /ws/raw) ──> WebSocketConfig + JWT ChannelInterceptor
+                                                │
+                        ┌───────────────────────┴────────────────────────┐
+                        ▼                                                ▼
+             Warranty & Service Center                       Fleet, B2C & Payments
+     (claim, campaign, policy, appointment,          (preorder, payment, portal, booking,
+      inventory, supply-chain, customer,              calendar, client, driver, financial,
+      analytics, audit, vehicle)                      telemetry, chat, user)
+                        │                                                │
+                        └───────────────────────┬────────────────────────┘
+                                                ▼
+                  PostgreSQL 16 (Flyway V1–V11, ddl-auto=validate, open-in-view=false)
+                  + Mailpit SMTP (:1025 / :8025) + Local Disk Attachments
 ```
 
 ---
 
-## 2. Domain Model Taxonomy
+## 2. Database Schema Migration History (Flyway `V1`–`V11`)
 
-### 2.1 Vehicle & Installed Parts Subsystem
-- **Vehicle Entity**: Models an EV asset by its globally unique 17-character VIN. Captures battery chemistry (`LFP`, `NMC`), capacity (kWh), motor config (`Dual Motor AWD`, `Single FWD`), current mileage, and warranty lifespan dates.
-- **VehiclePart Entity**: Represents serialized, trackable high-value components installed on a vehicle (e.g. Battery Packs, Power Inverters, Traction Motors, BMS modules). Maintains individual warranty terms independent of vehicle age.
-
-### 2.2 Warranty Claims & Attachments Subsystem
-- **WarrantyClaim Entity**: Core transactional document recording customer failure reports, diagnostic fault codes (DTCs), labor/part cost calculations, and lifecycle states (`DRAFT` -> `SUBMITTED` -> `UNDER_REVIEW` -> `APPROVED` / `REJECTED` -> `IN_PROGRESS` -> `COMPLETED`).
-- **ClaimAttachment Entity**: Manages diagnostic evidence files (thermal scans, BMS logs, photos) stored on disk with cryptographic naming.
-
-### 2.3 Inventory & Supply Chain Subsystem
-- **Part Entity**: Catalog master data for OEM components, standard repair hours, and pricing.
-- **Inventory Entity**: Stock levels per Service Center with automated reorder threshold alerting.
-- **PartAllocation Entity**: Logistics requests between OEM warehouse and regional Service Centers.
-
----
-
-## 3. Database Schema Migration History (Flyway)
+> **Important:** Never edit an applied migration (`V1`–`V11`), or Flyway checksum validation will fail.
 
 | Version | File | Description |
-|---|---|---|
-| **V1** | `V1__init_schema.sql` | Base schema: users, roles, vehicles, parts, vehicle_parts, warranty_claims, service_history, inventory, campaigns. |
-| **V2** | `V2__add_attachment_columns.sql` | Sync `claim_attachments` with `attachment_type` and `description`. |
-| **V3** | `V3__drop_stale_warranty_claim_id.sql` | Drop duplicate legacy FK column to enforce standard `claim_id` schema. |
+| :--- | :--- | :--- |
+| **V1** | `V1__init_schema.sql` | Base schema: users, roles, vehicles, parts, vehicle_parts, warranty_claims, service_history, inventory, campaigns, audit_logs. |
+| **V2** | `V2__add_attachment_columns.sql` | Added `attachment_type` and `description` to `claim_attachments`. |
+| **V3** | `V3__drop_stale_warranty_claim_id.sql` | Dropped duplicate legacy FK column to standardize `claim_id`. |
+| **V4** | `V4__add_fleet_and_platform_tables.sql` | Added fleet/rental/telemetry/chat/booking/financial tables. |
+| **V5** | `V5__extend_preorders_schema.sql` | Extended B2C `pre_orders` columns for full deposit tracking. |
+| **V6** | `V6__calendar_events_and_schema_alignment.sql` | Added DB-backed `calendar_events`, aligned JPA schema, updated admin email to `admin@vinfast.vn`. |
+| **V7** | `V7__convert_seed_amounts_to_vnd.sql` | Widened money columns to `NUMERIC(15,2)` and converted seed amounts to VNĐ. |
+| **V8** | `V8__seed_real_vehicle_images_and_plates.sql` | Seeded real `/cars/*.jpg` paths, multi-brand models (`Tesla`/`Hyundai`/`VinFast`), and unique license plates. |
+| **V9** | `V9__payment_transactions.sql` | Added `payment_transactions` table and widened `invoices.amount` / `pre_orders.deposit_amount` to `NUMERIC(15,2)`. |
+| **V10** | `V10__clean_demo_seed_data.sql` | Removed duplicate `VF 7 Plus` rows and `350 ₫` test invoices; added 2 `PENDING` demo VNĐ invoices (`INV-2026-DEMO-01`, `INV-2026-DEMO-02`); diversified `BK-2028-001..006`. |
+| **V11** | `V11__clean_remaining_bookings.sql` | Cleaned remaining `BK-2028-007..011` bookings to diverse clients/vehicles and realistic VNĐ amounts. |
 
 ---
 
-## 4. Cross-Cutting Infrastructure
-
-### 4.1 AOP Audit Logging System
-- Intercepts methods marked with `@Auditable(action = "...", resourceType = "...")`.
-- Extracts current authenticated user from `SecurityContextHolder`.
-- Persists audit logs to `audit_logs` table asynchronously with execution metadata.
-
-### 4.2 Unified Exception Handling
-- `GlobalExceptionHandler` captures:
-  - `IllegalArgumentException` -> `400 Bad Request`
-  - `BadCredentialsException` -> `401 Unauthorized`
-  - `AccessDeniedException` -> `403 Forbidden`
-  - `EntityNotFoundException` / 404 lookups -> `404 Not Found`
-  - `DataIntegrityViolationException` -> `409 Conflict`
-  - Unhandled `Exception` -> `500 Internal Server Error`
+## 3. Cross-Cutting Infrastructure
+- **JPA / Hibernate:** `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.open-in-view=false`, auto-detected PostgreSQL dialect, `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)`.
+- **Security:** `DaoAuthenticationProvider(userDetailsService)` (Spring Security 6.5 / Boot 3.5), stateless JWT (`jjwt 0.12.3`), `RefreshToken` persistence, strict cross-role RBAC matchers.
+- **Payments:** `PaymentGatewayService` verifies VNPay HMAC-SHA512 & MoMo/Stripe HMAC-SHA256 signatures idempotently; local `PAYMENT_SANDBOX_MODE=true` enables full end-to-end checkout demos without merchant secrets.
+- **AOP Audit Logging:** `@Auditable` intercepts mutating domain actions and records user, IP, resource, and timestamp in `audit_logs`.
+- **Exception Handling:** `GlobalExceptionHandler` maps validation, auth (`401`), access denied (`403`), not found (`404`), conflict (`409`), and server errors (`500`) into consistent JSON payloads.
