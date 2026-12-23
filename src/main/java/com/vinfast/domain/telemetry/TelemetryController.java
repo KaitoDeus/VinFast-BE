@@ -4,8 +4,10 @@ import com.vinfast.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,9 +22,13 @@ import java.util.List;
 public class TelemetryController {
 
     private final TelemetryService telemetryService;
+    private final String deviceApiKey;
 
-    public TelemetryController(TelemetryService telemetryService) {
+    public TelemetryController(
+            TelemetryService telemetryService,
+            @Value("${app.iot.device-api-key:}") String deviceApiKey) {
         this.telemetryService = telemetryService;
+        this.deviceApiKey = deviceApiKey;
     }
 
     @GetMapping("/vehicles")
@@ -43,7 +49,11 @@ public class TelemetryController {
     @PostMapping("/telemetry")
     @Operation(summary = "Ingest gói tin IoT từ xe", description = "Ghi nhận dữ liệu định vị, cảm biến nhiệt độ & pin và phát sóng qua WebSocket /topic/telemetry/fleet")
     public ResponseEntity<ApiResponse<TelemetryDTO.LiveVehicleTrackingDTO>> ingestTelemetry(
+            @RequestHeader(value = "X-Device-Api-Key", required = false) String apiKeyHeader,
             @Valid @RequestBody TelemetryDTO.TelemetryIngestRequest request) {
+        if (deviceApiKey != null && !deviceApiKey.isBlank() && !deviceApiKey.equals(apiKeyHeader)) {
+            throw new AccessDeniedException("Invalid IoT device API key");
+        }
 
         TelemetryDTO.LiveVehicleTrackingDTO result = telemetryService.ingestTelemetry(request);
         return ResponseEntity.status(HttpStatus.CREATED)
