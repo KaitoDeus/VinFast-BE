@@ -3,16 +3,15 @@ FROM maven:3.9.11-eclipse-temurin-25 AS build
 WORKDIR /app
 
 COPY pom.xml .
-RUN mvn -B dependency:go-offline
-
 COPY src ./src
-RUN mvn -B package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -B package -DskipTests
 
 # Stage 2: Lightweight JRE 25 Runtime
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S spring && adduser -S spring -G spring \
+RUN apk add --no-cache ttf-dejavu \
+    && addgroup -S spring && adduser -S spring -G spring \
     && mkdir -p /app/uploads/attachments \
     && chown -R spring:spring /app
 
