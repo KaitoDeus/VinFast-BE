@@ -18,10 +18,10 @@ import java.util.stream.Collectors;
 @Component
 public class JwtTokenProvider {
 
-    @Value("${app.jwt.secret:EVWarrantySystemSecretKeyMustBeAtLeast32BytesLongForHS256Security}")
+    @Value("${app.jwt.secret:VinFastSecretKeyMustBeAtLeast32BytesLongForHS256Security2026}")
     private String jwtSecret;
 
-    @Value("${app.jwt.expiration-ms:86400000}") // 24 hours default
+    @Value("${app.jwt.expiration-ms:900000}") // 15 minutes default
     private long jwtExpirationMs;
 
     private SecretKey getSigningKey() {
