@@ -66,9 +66,10 @@ class AuditLogControllerTest {
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].id").value(1))
-                .andExpect(jsonPath("$.content[0].username").value("admin"))
-                .andExpect(jsonPath("$.content[0].action").value("CREATE"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].id").value(1))
+                .andExpect(jsonPath("$.data[0].username").value("admin"))
+                .andExpect(jsonPath("$.data[0].action").value("CREATE"));
     }
 
     @Test
@@ -79,8 +80,9 @@ class AuditLogControllerTest {
 
         mockMvc.perform(get("/api/v1/audit/resource/WARRANTY_CLAIM/100"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].resourceType").value("WARRANTY_CLAIM"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].id").value(1))
+                .andExpect(jsonPath("$.data[0].resourceType").value("WARRANTY_CLAIM"));
     }
 
     @Test
@@ -91,7 +93,8 @@ class AuditLogControllerTest {
 
         mockMvc.perform(get("/api/v1/audit/user/admin"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].username").value("admin"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].username").value("admin"));
     }
 
     @Test

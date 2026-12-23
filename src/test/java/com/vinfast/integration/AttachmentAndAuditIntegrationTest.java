@@ -64,8 +64,9 @@ public class AttachmentAndAuditIntegrationTest {
                         .param("description", "E2E Test Battery Thermal Diagnostic Report")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id", notNullValue()))
-                .andExpect(jsonPath("$.fileName").value("e2e_battery_diagnostic.png"))
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id", notNullValue()))
+                .andExpect(jsonPath("$.data.fileName").value("e2e_battery_diagnostic.png"))
                 .andReturn();
 
         Long attachmentId = extractIdFromContent(uploadResult.getResponse().getContentAsString());
@@ -81,7 +82,8 @@ public class AttachmentAndAuditIntegrationTest {
         mockMvc.perform(get("/api/v1/claims/" + claimId + "/attachments")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(1)));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()", greaterThanOrEqualTo(1)));
 
         // 6. Query Audit Logs (admin has access)
         mockMvc.perform(get("/api/v1/audit/logs")
@@ -92,7 +94,8 @@ public class AttachmentAndAuditIntegrationTest {
         mockMvc.perform(delete("/api/v1/attachments/" + attachmentId)
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Attachment deleted successfully"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Đã xóa tệp đính kèm"));
     }
 
     private String loginAndGetToken(String username, String password) throws Exception {

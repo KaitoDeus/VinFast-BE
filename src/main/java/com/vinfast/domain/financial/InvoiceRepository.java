@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,4 +28,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     @Query("SELECT COALESCE(SUM(i.amount), 0) FROM Invoice i WHERE i.status = 'PENDING'")
     BigDecimal sumTotalPendingPayments();
+
+    @Query("SELECT i FROM Invoice i WHERE i.status = 'COMPLETED' AND COALESCE(i.paidDate, i.dueDate) BETWEEN :startDate AND :endDate")
+    List<Invoice> findCompletedBetween(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

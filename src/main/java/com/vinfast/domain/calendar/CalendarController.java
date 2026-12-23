@@ -46,4 +46,21 @@ public class CalendarController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Tạo sự kiện lịch thành công", event));
     }
+
+    @PutMapping("/events/{eventCode}")
+    @Operation(summary = "Cập nhật sự kiện lịch", description = "Chỉnh sửa sự kiện lịch thủ công theo mã sự kiện")
+    public ResponseEntity<ApiResponse<CalendarEventDTO.EventResponse>> updateEvent(
+            @PathVariable String eventCode,
+            @Valid @RequestBody CalendarEventDTO.CreateEventRequest request) {
+
+        CalendarEventDTO.EventResponse event = calendarService.updateEvent(eventCode, request);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật sự kiện lịch thành công", event));
+    }
+
+    @DeleteMapping("/events/{eventCode}")
+    @Operation(summary = "Xóa sự kiện lịch", description = "Xóa sự kiện lịch thủ công theo mã sự kiện")
+    public ResponseEntity<ApiResponse<Void>> deleteEvent(@PathVariable String eventCode) {
+        calendarService.deleteEvent(eventCode);
+        return ResponseEntity.ok(ApiResponse.success("Xóa sự kiện lịch thành công", null));
+    }
 }

@@ -91,6 +91,8 @@ public class Part {
         POWERTRAIN,
         CONTROLLER,
         CHARGER,
+        CHARGING,
+        CLIMATE,
         SUSPENSION,
         BRAKES,
         ELECTRONICS,

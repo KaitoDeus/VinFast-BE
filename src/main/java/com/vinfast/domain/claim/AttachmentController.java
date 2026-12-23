@@ -1,5 +1,6 @@
 package com.vinfast.domain.claim;
 
+import com.vinfast.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.core.io.Resource;
@@ -13,7 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * REST Controller for uploading, downloading, listing, and deleting claim attachments.
@@ -31,8 +31,8 @@ public class AttachmentController {
 
     @PostMapping(value = "/claims/{claimId}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('SC_STAFF', 'SC_TECHNICIAN', 'EVM_STAFF', 'ADMIN')")
-    @Operation(summary = "Upload Claim Attachment", description = "Upload a diagnostic photo, video, or report file for a warranty claim")
-    public ResponseEntity<?> uploadAttachment(
+    @Operation(summary = "Upload Claim Attachment")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> uploadAttachment(
             @PathVariable Long claimId,
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "attachmentType", required = false) ClaimAttachment.AttachmentType attachmentType,
@@ -41,16 +41,14 @@ public class AttachmentController {
 
         String username = authentication != null ? authentication.getName() : null;
         ClaimAttachment attachment = attachmentService.uploadAttachment(claimId, file, attachmentType, description, username);
-
-        return ResponseEntity.ok(toMap(attachment));
+        return ResponseEntity.ok(ApiResponse.success("Tải tệp đính kèm thành công", toMap(attachment)));
     }
 
     @GetMapping("/attachments/{id}/download")
-    @Operation(summary = "Download Attachment File", description = "Download binary file content of a claim attachment")
+    @Operation(summary = "Download Attachment File")
     public ResponseEntity<Resource> downloadFile(@PathVariable Long id) {
         ClaimAttachment attachment = attachmentService.getAttachmentById(id);
         Resource resource = attachmentService.downloadAttachmentFile(id);
-
         String contentType = attachment.getFileType() != null ? attachment.getFileType() : "application/octet-stream";
 
         return ResponseEntity.ok()
@@ -60,19 +58,18 @@ public class AttachmentController {
     }
 
     @GetMapping("/claims/{claimId}/attachments")
-    @Operation(summary = "List Claim Attachments", description = "Retrieve metadata list of all files attached to a warranty claim")
-    public ResponseEntity<List<Map<String, Object>>> getAttachmentsByClaim(@PathVariable Long claimId) {
+    @Operation(summary = "List Claim Attachments")
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getAttachmentsByClaim(@PathVariable Long claimId) {
         List<ClaimAttachment> attachments = attachmentService.getAttachmentsByClaimId(claimId);
-        List<Map<String, Object>> result = attachments.stream().map(this::toMap).collect(Collectors.toList());
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(ApiResponse.success(attachments.stream().map(this::toMap).toList()));
     }
 
     @DeleteMapping("/attachments/{id}")
     @PreAuthorize("hasAnyRole('SC_STAFF', 'EVM_STAFF', 'ADMIN')")
-    @Operation(summary = "Delete Attachment", description = "Delete an attachment record and remove its physical file from disk")
-    public ResponseEntity<?> deleteAttachment(@PathVariable Long id) {
+    @Operation(summary = "Delete Attachment")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> deleteAttachment(@PathVariable Long id) {
         attachmentService.deleteAttachment(id);
-        return ResponseEntity.ok(Map.of("message", "Attachment deleted successfully", "id", id));
+        return ResponseEntity.ok(ApiResponse.success("Đã xóa tệp đính kèm", Map.of("id", id)));
     }
 
     private Map<String, Object> toMap(ClaimAttachment a) {

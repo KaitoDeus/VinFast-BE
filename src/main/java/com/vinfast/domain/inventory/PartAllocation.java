@@ -52,6 +52,7 @@ public class PartAllocation {
     public enum AllocationStatus {
         PENDING,
         SHIPPED,
+        DELIVERED,
         RECEIVED,
         CANCELLED
     }

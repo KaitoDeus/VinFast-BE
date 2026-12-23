@@ -30,7 +30,7 @@ public class AuthIntegrationTest {
     @DisplayName("E2E Test: Full Authentication Flow - Login and access protected /me endpoint")
     void testLoginSuccess_AndAccessProtectedEndpointWithJwt() throws Exception {
         // 1. Perform Login with admin account
-        String loginJson = "{\"email\": \"admin@evwarranty.com\", \"password\": \"password123\"}";
+        String loginJson = "{\"email\": \"admin@vinfast.vn\", \"password\": \"password123\"}";
 
         MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -50,7 +50,7 @@ public class AuthIntegrationTest {
                         .header("Authorization", "Bearer " + jwtToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.email").value("admin@evwarranty.com"));
+                .andExpect(jsonPath("$.data.email").value("admin@vinfast.vn"));
     }
 
     @Test
@@ -105,7 +105,7 @@ public class AuthIntegrationTest {
     @Test
     @DisplayName("E2E Test: Login Failure - Invalid password returns 401 Unauthorized")
     void testLoginFailure_InvalidPassword() throws Exception {
-        String loginJson = "{\"email\": \"admin@evwarranty.com\", \"password\": \"wrongpassword\"}";
+        String loginJson = "{\"email\": \"admin@vinfast.vn\", \"password\": \"wrongpassword\"}";
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -2,6 +2,7 @@ package com.vinfast.domain.user;
 
 import com.vinfast.common.config.JwtTokenProvider;
 import com.vinfast.common.enums.UserRole;
+import com.vinfast.common.service.EmailService;
 import com.vinfast.domain.user.dto.AuthDTO;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -31,6 +32,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtTokenProvider tokenProvider;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -40,7 +42,8 @@ public class AuthService {
                        OtpVerificationRepository otpRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        JwtTokenProvider tokenProvider,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       EmailService emailService) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -48,6 +51,7 @@ public class AuthService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.tokenProvider = tokenProvider;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     public AuthDTO.LoginResponse authenticate(AuthDTO.LoginRequest request) {
@@ -66,11 +70,11 @@ public class AuthService {
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
+        user.setLastLogin(LocalDateTime.now());
+        userRepository.saveAndFlush(user);
+
         String accessToken = tokenProvider.generateToken(authentication);
         String refreshToken = createOrUpdateRefreshToken(user);
-
-        user.setLastLogin(LocalDateTime.now());
-        userRepository.save(user);
 
         List<String> roleNames = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
@@ -83,7 +87,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .role(primaryRole)
-                .avatar(user.getAvatarUrl() != null ? user.getAvatarUrl() : "/team/avatar-1.png")
+                .avatar(user.getAvatarUrl())
                 .roles(roleNames)
                 .build();
 
@@ -165,6 +169,7 @@ public class AuthService {
                 .build();
 
         otpRepository.save(verification);
+        emailService.sendPasswordResetOtpEmail(email.trim(), otpCode, 5);
 
         return AuthDTO.OtpResponse.builder()
                 .email(email.trim())
@@ -222,7 +227,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .role(primaryRole)
-                .avatar(user.getAvatarUrl() != null ? user.getAvatarUrl() : "/team/avatar-1.png")
+                .avatar(user.getAvatarUrl())
                 .roles(roleNames)
                 .build();
     }
@@ -261,7 +266,7 @@ public class AuthService {
                         .email(user.getEmail())
                         .fullName(user.getFullName())
                         .role(primaryRole)
-                        .avatar(user.getAvatarUrl() != null ? user.getAvatarUrl() : "/team/avatar-1.png")
+                        .avatar(user.getAvatarUrl())
                         .roles(roleNames)
                         .build())
                 .build();

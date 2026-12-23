@@ -16,16 +16,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
+import java.util.Map;
 
 @Service
 @Transactional
 public class FinancialService {
+
+    private static final Locale VI_LOCALE = Locale.forLanguageTag("vi-VN");
 
     private final InvoiceRepository invoiceRepository;
     private final ExpenseRepository expenseRepository;
@@ -42,36 +47,71 @@ public class FinancialService {
         this.userRepository = userRepository;
     }
 
+    public static String formatVnd(BigDecimal amount) {
+        BigDecimal safe = amount != null ? amount : BigDecimal.ZERO;
+        NumberFormat nf = NumberFormat.getNumberInstance(VI_LOCALE);
+        nf.setMaximumFractionDigits(0);
+        return nf.format(safe) + " ₫";
+    }
+
     @Cacheable(value = CacheConfig.CACHE_FINANCIAL_OVERVIEW)
+    @Transactional(readOnly = true)
     public FinancialDTO.OverviewResponse getFinancialOverview() {
         BigDecimal totalRevenue = invoiceRepository.sumTotalCompletedRevenue();
         BigDecimal totalExpenses = expenseRepository.sumTotalExpenses();
         BigDecimal netProfit = totalRevenue.subtract(totalExpenses);
         BigDecimal pendingPayments = invoiceRepository.sumTotalPendingPayments();
 
-        // Build 12-month synthetic & recorded monthly trend points
-        List<FinancialDTO.MonthlyChartPoint> chart = new ArrayList<>();
-        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-        double baseRev = totalRevenue.doubleValue() > 0 ? totalRevenue.doubleValue() / 12.0 : 8500.0;
-        double baseExp = totalExpenses.doubleValue() > 0 ? totalExpenses.doubleValue() / 12.0 : 2800.0;
+        // Real 12-month aggregation from PostgreSQL (zero synthetic curves)
+        YearMonth currentMonth = YearMonth.now();
+        YearMonth startMonth = currentMonth.minusMonths(11);
+        LocalDate startDate = startMonth.atDay(1);
+        LocalDate endDate = currentMonth.atEndOfMonth();
 
+        Map<YearMonth, BigDecimal> revenueByMonth = new LinkedHashMap<>();
+        Map<YearMonth, BigDecimal> expensesByMonth = new LinkedHashMap<>();
         for (int i = 0; i < 12; i++) {
-            double rev = Math.round((baseRev * (0.8 + 0.05 * i)) * 100.0) / 100.0;
-            double exp = Math.round((baseExp * (0.85 + 0.03 * i)) * 100.0) / 100.0;
-            chart.add(new FinancialDTO.MonthlyChartPoint(months[i], rev, exp));
+            YearMonth ym = startMonth.plusMonths(i);
+            revenueByMonth.put(ym, BigDecimal.ZERO);
+            expensesByMonth.put(ym, BigDecimal.ZERO);
         }
 
-        // Build Category breakdown
+        List<Invoice> completedInvoices = invoiceRepository.findCompletedBetween(startDate, endDate);
+        for (Invoice inv : completedInvoices) {
+            LocalDate effectiveDate = inv.getPaidDate() != null ? inv.getPaidDate() : inv.getDueDate();
+            if (effectiveDate != null && inv.getAmount() != null) {
+                YearMonth ym = YearMonth.from(effectiveDate);
+                if (revenueByMonth.containsKey(ym)) {
+                    revenueByMonth.put(ym, revenueByMonth.get(ym).add(inv.getAmount()));
+                }
+            }
+        }
+
+        List<Expense> periodExpenses = expenseRepository.findBetween(startDate, endDate);
+        for (Expense exp : periodExpenses) {
+            if (exp.getExpenseDate() != null && exp.getAmount() != null) {
+                YearMonth ym = YearMonth.from(exp.getExpenseDate());
+                if (expensesByMonth.containsKey(ym)) {
+                    expensesByMonth.put(ym, expensesByMonth.get(ym).add(exp.getAmount()));
+                }
+            }
+        }
+
+        DateTimeFormatter monthFmt = DateTimeFormatter.ofPattern("MM/yyyy");
+        List<FinancialDTO.MonthlyChartPoint> chart = new ArrayList<>();
+        for (Map.Entry<YearMonth, BigDecimal> entry : revenueByMonth.entrySet()) {
+            YearMonth ym = entry.getKey();
+            double rev = entry.getValue().doubleValue();
+            double exp = expensesByMonth.getOrDefault(ym, BigDecimal.ZERO).doubleValue();
+            chart.add(new FinancialDTO.MonthlyChartPoint(ym.format(monthFmt), rev, exp));
+        }
+
+        // Real Category breakdown (no fabricated fallback numbers)
         List<FinancialDTO.CategoryBreakdown> breakdowns = new ArrayList<>();
         List<Object[]> rawCategories = expenseRepository.sumExpensesGroupedByCategory();
-        double totalExpVal = totalExpenses.doubleValue() > 0 ? totalExpenses.doubleValue() : 1.0;
+        double totalExpVal = totalExpenses.doubleValue();
 
-        if (rawCategories.isEmpty()) {
-            breakdowns.add(new FinancialDTO.CategoryBreakdown("MAINTENANCE", 16200.0, 42.4));
-            breakdowns.add(new FinancialDTO.CategoryBreakdown("FUEL_CHARGING", 9500.0, 24.9));
-            breakdowns.add(new FinancialDTO.CategoryBreakdown("SALARIES", 7500.0, 19.6));
-            breakdowns.add(new FinancialDTO.CategoryBreakdown("INSURANCE", 5000.0, 13.1));
-        } else {
+        if (totalExpVal > 0) {
             for (Object[] row : rawCategories) {
                 ExpenseCategory cat = (ExpenseCategory) row[0];
                 BigDecimal amt = (BigDecimal) row[1];
@@ -81,19 +121,20 @@ public class FinancialService {
         }
 
         return FinancialDTO.OverviewResponse.builder()
-                .totalRevenue("$" + String.format("%,.2f", totalRevenue))
+                .totalRevenue(formatVnd(totalRevenue))
                 .totalRevenueValue(totalRevenue.doubleValue())
-                .totalExpenses("$" + String.format("%,.2f", totalExpenses))
+                .totalExpenses(formatVnd(totalExpenses))
                 .totalExpensesValue(totalExpenses.doubleValue())
-                .netProfit("$" + String.format("%,.2f", netProfit))
+                .netProfit(formatVnd(netProfit))
                 .netProfitValue(netProfit.doubleValue())
-                .pendingPayments("$" + String.format("%,.2f", pendingPayments))
+                .pendingPayments(formatVnd(pendingPayments))
                 .pendingPaymentsValue(pendingPayments.doubleValue())
                 .monthlyRevenueChart(chart)
                 .expensesByCategory(breakdowns)
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public Page<FinancialDTO.InvoiceResponse> getInvoices(String statusStr, Pageable pageable) {
         InvoiceStatus status = null;
         if (statusStr != null && !statusStr.equalsIgnoreCase("ALL") && !statusStr.isBlank()) {
@@ -133,7 +174,7 @@ public class FinancialService {
             } catch (Exception ignored) {}
         }
 
-        String invoiceNumber = "INV-2028-" + String.format("%03d", invoiceRepository.count() + 1);
+        String invoiceNumber = "INV-" + LocalDate.now().getYear() + "-" + String.format("%04d", invoiceRepository.count() + 1);
 
         Invoice invoice = Invoice.builder()
                 .invoiceNumber(invoiceNumber)
@@ -159,6 +200,7 @@ public class FinancialService {
         return toInvoiceResponse(invoiceRepository.save(invoice));
     }
 
+    @Transactional(readOnly = true)
     public Page<FinancialDTO.ExpenseResponse> getExpenses(String categoryStr, Pageable pageable) {
         ExpenseCategory category = null;
         if (categoryStr != null && !categoryStr.equalsIgnoreCase("ALL") && !categoryStr.isBlank()) {
@@ -196,11 +238,9 @@ public class FinancialService {
     public FinancialDTO.InvoiceResponse toInvoiceResponse(Invoice inv) {
         if (inv == null) return null;
 
-        String clientName = inv.getClient() != null ? inv.getClient().getFullName() : "Customer";
+        String clientName = inv.getClient() != null ? inv.getClient().getFullName() : "Khách hàng";
         String clientEmail = inv.getClient() != null ? inv.getClient().getEmail() : "customer@vinfast.vn";
         String bookingCode = inv.getBooking() != null ? inv.getBooking().getBookingCode() : "N/A";
-        String amountStr = "$" + String.format("%,.2f", inv.getAmount());
-
         String invDate = inv.getCreatedAt() != null
                 ? inv.getCreatedAt().toLocalDate().format(DateTimeFormatter.ISO_DATE)
                 : LocalDate.now().format(DateTimeFormatter.ISO_DATE);
@@ -211,8 +251,8 @@ public class FinancialService {
                 .bookingCode(bookingCode)
                 .clientName(clientName)
                 .clientEmail(clientEmail)
-                .amount(amountStr)
-                .amountValue(inv.getAmount().doubleValue())
+                .amount(formatVnd(inv.getAmount()))
+                .amountValue(inv.getAmount() != null ? inv.getAmount().doubleValue() : 0.0)
                 .dueDate(inv.getDueDate())
                 .paidDate(inv.getPaidDate())
                 .status(inv.getStatus() != null ? capitalize(inv.getStatus().name()) : "Pending")
@@ -224,14 +264,12 @@ public class FinancialService {
     public FinancialDTO.ExpenseResponse toExpenseResponse(Expense exp) {
         if (exp == null) return null;
 
-        String amountStr = "$" + String.format("%,.2f", exp.getAmount());
-
         return FinancialDTO.ExpenseResponse.builder()
                 .id(exp.getId())
                 .title(exp.getTitle())
                 .category(exp.getCategory() != null ? exp.getCategory().name() : "OTHER")
-                .amount(amountStr)
-                .amountValue(exp.getAmount().doubleValue())
+                .amount(formatVnd(exp.getAmount()))
+                .amountValue(exp.getAmount() != null ? exp.getAmount().doubleValue() : 0.0)
                 .expenseDate(exp.getExpenseDate())
                 .recipientName(exp.getRecipientName())
                 .paymentMethod(exp.getPaymentMethod())

@@ -1,29 +1,31 @@
 package com.vinfast.domain.analytics;
 
-import com.vinfast.domain.vehicle.Vehicle;
-
-
 import com.vinfast.domain.claim.WarrantyClaim;
 import com.vinfast.domain.claim.WarrantyClaimRepository;
+import com.vinfast.domain.vehicle.VehicleRepository;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
  * AI Prediction Service for Warranty Analysis and Forecasting.
- * Simulates AI-driven analysis of failure rates and cost projections.
+ * Computes analysis of failure rates and cost projections from persisted records.
  */
 @Service
 public class AIPredictionService {
 
     private final WarrantyClaimRepository claimRepository;
+    private final VehicleRepository vehicleRepository;
 
-    public AIPredictionService(WarrantyClaimRepository claimRepository) {
+    public AIPredictionService(WarrantyClaimRepository claimRepository,
+                               VehicleRepository vehicleRepository) {
         this.claimRepository = claimRepository;
+        this.vehicleRepository = vehicleRepository;
     }
 
     /**
@@ -71,7 +73,7 @@ public class AIPredictionService {
         }
 
         BigDecimal avgPerClaim = currentAvg.divide(new BigDecimal(recentClaims.size()), 2, RoundingMode.HALF_UP);
-        Map<String, BigDecimal> forecast = new HashMap<>();
+        Map<String, BigDecimal> forecast = new LinkedHashMap<>();
         double growthRate = 1.05;
 
         BigDecimal baseClaims = new BigDecimal(recentClaims.size());
@@ -88,17 +90,21 @@ public class AIPredictionService {
      * Calculates the Risk Score for a specific vehicle model.
      */
     public double calculateModelRiskScore(String model) {
-        long totalVehiclesOfModel = 1000;
-        long totalClaimsOfModel = claimRepository.findAll().stream()
-                .filter(c -> c.getVehicle() != null && model.equals(c.getVehicle().getModel()))
-                .count();
-
+        if (model == null || model.isBlank()) {
+            return 0.0;
+        }
+        long totalVehiclesOfModel = vehicleRepository.countByModelNameOrModel(model.trim());
         if (totalVehiclesOfModel == 0) {
             return 0.0;
         }
+        long totalClaimsOfModel = claimRepository.findAll().stream()
+                .filter(c -> c.getVehicle() != null && (
+                        model.equalsIgnoreCase(c.getVehicle().getModel())
+                                || model.equalsIgnoreCase(c.getVehicle().getModelName())))
+                .count();
 
         double failureRate = (double) totalClaimsOfModel / totalVehiclesOfModel;
-        return Math.min(failureRate * 100.0 * 2.5, 100.0);
+        return Math.min(Math.round(failureRate * 100.0 * 2.5 * 10.0) / 10.0, 100.0);
     }
 }
 

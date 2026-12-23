@@ -1,5 +1,6 @@
 package com.vinfast.domain.audit;
 
+import com.vinfast.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
@@ -24,25 +25,27 @@ public class AuditLogRestController {
 
     @GetMapping("/logs")
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF')")
-    @Operation(summary = "Get Paginated Audit Logs", description = "Retrieve all system audit log records with pagination and sorting")
-    public ResponseEntity<Page<AuditLog>> getAllAuditLogs(
+    @Operation(summary = "Get Paginated Audit Logs")
+    public ResponseEntity<ApiResponse<List<AuditLogDTO>>> getAllAuditLogs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Page<AuditLog> logs = auditLogService.findAll(PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(logs);
+        return ResponseEntity.ok(ApiResponse.paginated(logs, AuditLogDTO::fromEntity));
     }
 
     @GetMapping("/resource/{type}/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF', 'SC_STAFF')")
-    @Operation(summary = "Get Resource Audit Trail", description = "Get audit trail entries for a specific resource (e.g., WARRANTY_CLAIM)")
-    public ResponseEntity<List<AuditLog>> getResourceLogs(@PathVariable String type, @PathVariable Long id) {
-        return ResponseEntity.ok(auditLogService.getLogsForResource(type, id));
+    @Operation(summary = "Get Resource Audit Trail")
+    public ResponseEntity<ApiResponse<List<AuditLogDTO>>> getResourceLogs(@PathVariable String type, @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(
+                auditLogService.getLogsForResource(type, id).stream().map(AuditLogDTO::fromEntity).toList()));
     }
 
     @GetMapping("/user/{username}")
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF')")
-    @Operation(summary = "Get User Audit Activity", description = "Retrieve audit log entries for a specific username")
-    public ResponseEntity<List<AuditLog>> getUserLogs(@PathVariable String username) {
-        return ResponseEntity.ok(auditLogService.getLogsForUser(username));
+    @Operation(summary = "Get User Audit Activity")
+    public ResponseEntity<ApiResponse<List<AuditLogDTO>>> getUserLogs(@PathVariable String username) {
+        return ResponseEntity.ok(ApiResponse.success(
+                auditLogService.getLogsForUser(username).stream().map(AuditLogDTO::fromEntity).toList()));
     }
 }

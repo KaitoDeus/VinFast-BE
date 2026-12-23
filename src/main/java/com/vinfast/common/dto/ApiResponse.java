@@ -6,8 +6,11 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.springframework.data.domain.Page;
+
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Standard Global API Response Wrapper complying with BACKEND_JAVA_SPECIFICATION.md
@@ -28,6 +31,8 @@ public class ApiResponse<T> {
 
     private T data;
 
+    private ApiPagination pagination;
+
     private List<FieldErrorDetail> errors;
 
     @Builder.Default
@@ -46,6 +51,25 @@ public class ApiResponse<T> {
                 .success(true)
                 .message(message)
                 .data(data)
+                .timestamp(Instant.now())
+                .build();
+    }
+
+    public static <T> ApiResponse<List<T>> paginated(List<T> items, ApiPagination pagination) {
+        return ApiResponse.<List<T>>builder()
+                .success(true)
+                .data(items)
+                .pagination(pagination)
+                .timestamp(Instant.now())
+                .build();
+    }
+
+    public static <E, T> ApiResponse<List<T>> paginated(Page<E> page, Function<E, T> mapper) {
+        List<T> items = page.getContent().stream().map(mapper).toList();
+        return ApiResponse.<List<T>>builder()
+                .success(true)
+                .data(items)
+                .pagination(ApiPagination.fromPage(page))
                 .timestamp(Instant.now())
                 .build();
     }

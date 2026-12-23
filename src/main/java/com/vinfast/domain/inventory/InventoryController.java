@@ -1,5 +1,6 @@
 package com.vinfast.domain.inventory;
 
+import com.vinfast.common.dto.ApiResponse;
 import com.vinfast.domain.user.User;
 import com.vinfast.domain.user.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,7 +34,7 @@ public class InventoryController {
 
     @GetMapping
     @Operation(summary = "List inventory", description = "View available parts and stock levels at the current service center")
-    public ResponseEntity<Map<String, Object>> list(Authentication auth) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> list(Authentication auth) {
         User user = userService.findByUsername(auth.getName()).orElse(null);
         List<Inventory> inventory;
         List<Inventory> lowStock;
@@ -46,28 +47,32 @@ public class InventoryController {
             lowStock = inventoryService.findLowStockItems();
         }
 
-        return ResponseEntity.ok(Map.of(
-                "inventory", inventory,
-                "lowStockItems", lowStock,
-                "activeParts", partService.findAllActive()
-        ));
+        return ResponseEntity.ok(ApiResponse.success(Map.of(
+                "inventory", inventory.stream().map(InventoryDTO::fromEntity).toList(),
+                "lowStockItems", lowStock.stream().map(InventoryDTO::fromEntity).toList(),
+                "activeParts", partService.findAllActive().stream().map(InventoryDTO.PartDTO::fromEntity).toList()
+        )));
     }
 
     @PostMapping("/add")
     @Operation(summary = "Add stock", description = "Increase inventory level for a specific part")
-    public ResponseEntity<Inventory> addStock(@RequestParam Long partId,
-                                              @RequestParam int quantity,
-                                              Authentication auth) {
+    public ResponseEntity<ApiResponse<InventoryDTO>> addStock(
+            @RequestParam Long partId,
+            @RequestParam int quantity,
+            @RequestParam(required = false) String serviceCenter,
+            Authentication auth) {
         User user = userService.findByUsername(auth.getName()).orElse(null);
-        String serviceCenter = user != null && user.getServiceCenter() != null ? user.getServiceCenter() : "SC-HANOI-01";
-        Inventory inventory = inventoryService.createOrUpdateInventory(partId, serviceCenter, quantity);
-        return ResponseEntity.ok(inventory);
+        String resolvedCenter = (serviceCenter != null && !serviceCenter.isBlank())
+                ? serviceCenter
+                : (user != null && user.getServiceCenter() != null ? user.getServiceCenter() : "SC-HANOI-01");
+        Inventory inventory = inventoryService.createOrUpdateInventory(partId, resolvedCenter, quantity);
+        return ResponseEntity.ok(ApiResponse.success("Đã cập nhật tồn kho linh kiện", InventoryDTO.fromEntity(inventory)));
     }
 
     @PostMapping("/{id}/adjust")
     @Operation(summary = "Adjust stock level", description = "Adjust stock quantity for an inventory record")
-    public ResponseEntity<Inventory> adjustStock(@PathVariable Long id, @RequestParam int adjustment) {
+    public ResponseEntity<ApiResponse<InventoryDTO>> adjustStock(@PathVariable Long id, @RequestParam int adjustment) {
         Inventory inventory = inventoryService.adjustStock(id, adjustment);
-        return ResponseEntity.ok(inventory);
+        return ResponseEntity.ok(ApiResponse.success("Đã điều chỉnh số lượng tồn kho", InventoryDTO.fromEntity(inventory)));
     }
 }

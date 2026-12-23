@@ -56,6 +56,9 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
 
     @Query("SELECT COUNT(v) FROM Vehicle v WHERE v.status = :status")
     Long countByStatus(@Param("status") Vehicle.VehicleStatus status);
+
+    @Query("SELECT COUNT(v) FROM Vehicle v WHERE LOWER(v.model) = LOWER(:model) OR LOWER(v.modelName) = LOWER(:model)")
+    long countByModelNameOrModel(@Param("model") String model);
 }
 
 

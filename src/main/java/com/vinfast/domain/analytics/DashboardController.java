@@ -1,10 +1,13 @@
 package com.vinfast.domain.analytics;
 
+import com.vinfast.common.dto.ApiResponse;
 import com.vinfast.domain.user.User;
 import com.vinfast.domain.user.UserService;
+import com.vinfast.domain.user.dto.AdminUserDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +21,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/v1/dashboard")
-@org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
+@PreAuthorize("isAuthenticated()")
 @Tag(name = "Dashboard REST API", description = "Operations for retrieving system analytics and dashboard statistics")
 public class DashboardController {
 
@@ -32,24 +35,24 @@ public class DashboardController {
 
     @GetMapping
     @Operation(summary = "Get dashboard analytics", description = "Retrieve statistics tailored to the current user role")
-    public ResponseEntity<Map<String, Object>> getDashboard(Authentication auth) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getDashboard(Authentication auth) {
         Map<String, Object> result = new HashMap<>();
         result.put("stats", reportService.getDashboardStats());
 
         if (auth != null) {
             User user = userService.findByUsername(auth.getName()).orElse(null);
-            result.put("currentUser", user);
-
-            if (user != null && user.getServiceCenter() != null) {
-                Map<String, Object> scStats = reportService.getServiceCenterStats(user.getServiceCenter());
-                result.putAll(scStats);
-            } else {
-                result.put("claimStats", reportService.getClaimStatsByStatus());
-                result.put("campaignStats", reportService.getCampaignStatsByStatus());
-                result.put("vehicleStats", reportService.getVehicleStatsByStatus());
+            if (user != null) {
+                result.put("currentUser", AdminUserDTO.fromEntity(user));
+                if (user.getServiceCenter() != null) {
+                    result.putAll(reportService.getServiceCenterStats(user.getServiceCenter()));
+                } else {
+                    result.put("claimStats", reportService.getClaimStatsByStatus());
+                    result.put("campaignStats", reportService.getCampaignStatsByStatus());
+                    result.put("vehicleStats", reportService.getVehicleStatsByStatus());
+                }
             }
         }
 
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(ApiResponse.success(result));
     }
 }

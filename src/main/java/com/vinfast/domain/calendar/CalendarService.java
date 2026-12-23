@@ -11,23 +11,26 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional
 public class CalendarService {
 
     private final BookingRepository bookingRepository;
     private final ServiceHistoryRepository serviceHistoryRepository;
-    private final List<CalendarEventDTO.EventResponse> manualEvents = new CopyOnWriteArrayList<>();
+    private final CalendarEventRepository calendarEventRepository;
 
     public CalendarService(BookingRepository bookingRepository,
-                           ServiceHistoryRepository serviceHistoryRepository) {
+                           ServiceHistoryRepository serviceHistoryRepository,
+                           CalendarEventRepository calendarEventRepository) {
         this.bookingRepository = bookingRepository;
         this.serviceHistoryRepository = serviceHistoryRepository;
+        this.calendarEventRepository = calendarEventRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<CalendarEventDTO.EventResponse> getEvents(Integer month, Integer year, String type) {
         List<CalendarEventDTO.EventResponse> allEvents = new ArrayList<>();
 
@@ -48,9 +51,9 @@ public class CalendarService {
         for (Booking b : bookings) {
             String vehicleName = b.getVehicle() != null
                     ? (b.getVehicle().getModelName() != null ? b.getVehicle().getModelName() : b.getVehicle().getModel())
-                    : "VinFast EV";
-            String clientName = b.getClient() != null ? b.getClient().getFullName() : "Customer";
-            String driverName = b.getDriver() != null ? b.getDriver().getFullName() : "Assigned Driver";
+                    : "VinFast";
+            String clientName = b.getClient() != null ? b.getClient().getFullName() : "Khách hàng";
+            String driverName = b.getDriver() != null ? b.getDriver().getFullName() : "Chưa phân công";
 
             allEvents.add(CalendarEventDTO.EventResponse.builder()
                     .id(b.getBookingCode())
@@ -76,7 +79,7 @@ public class CalendarService {
             if (sh.getServiceDate() != null) {
                 LocalDate serviceLocalDate = sh.getServiceDate().toLocalDate();
                 if (!serviceLocalDate.isBefore(startMonthDate) && !serviceLocalDate.isAfter(endMonthDate)) {
-                    String vName = sh.getVehicle() != null ? sh.getVehicle().getModel() : "VinFast EV";
+                    String vName = sh.getVehicle() != null ? sh.getVehicle().getModel() : "VinFast";
                     allEvents.add(CalendarEventDTO.EventResponse.builder()
                             .id("SRV-" + sh.getId())
                             .title("Bảo dưỡng định kỳ: " + vName)
@@ -88,8 +91,9 @@ public class CalendarService {
                             .endTime("12:00 PM")
                             .vehicleId(sh.getVehicle() != null ? sh.getVehicle().getId() : null)
                             .vehicleName(vName)
-                            .customerName(sh.getVehicle() != null && sh.getVehicle().getCustomer() != null ? sh.getVehicle().getCustomer().getFullName() : "VinFast")
-                            .driverName("Service Technician")
+                            .customerName(sh.getVehicle() != null && sh.getVehicle().getCustomer() != null
+                                    ? sh.getVehicle().getCustomer().getFullName() : "VinFast")
+                            .driverName("Kỹ thuật viên")
                             .notes(sh.getDescription())
                             .color("#F59E0B")
                             .build());
@@ -97,10 +101,12 @@ public class CalendarService {
             }
         }
 
-        // 3. Add manual events
-        allEvents.addAll(manualEvents);
+        // 3. Load persistent manual events from PostgreSQL
+        List<CalendarEvent> persisted = calendarEventRepository.findInRange(startMonthDate, endMonthDate);
+        for (CalendarEvent e : persisted) {
+            allEvents.add(toResponse(e));
+        }
 
-        // Apply type filter if present
         if (type != null && !type.isBlank() && !type.equalsIgnoreCase("ALL")) {
             return allEvents.stream()
                     .filter(e -> e.getType() != null && e.getType().equalsIgnoreCase(type))
@@ -111,25 +117,68 @@ public class CalendarService {
     }
 
     public CalendarEventDTO.EventResponse createEvent(CalendarEventDTO.CreateEventRequest request) {
-        String eventId = "EVT-" + String.format("%04d", (manualEvents.size() + 1));
-        CalendarEventDTO.EventResponse event = CalendarEventDTO.EventResponse.builder()
-                .id(eventId)
+        String eventCode = "EVT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        CalendarEvent entity = CalendarEvent.builder()
+                .eventCode(eventCode)
                 .title(request.getTitle())
-                .type(request.getType())
-                .status(request.getStatus())
+                .type(request.getType() != null ? request.getType() : "MAINTENANCE")
+                .status(request.getStatus() != null ? request.getStatus() : "CONFIRMED")
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
-                .startTime(request.getStartTime())
-                .endTime(request.getEndTime())
+                .startTime(request.getStartTime() != null ? request.getStartTime() : "09:00 AM")
+                .endTime(request.getEndTime() != null ? request.getEndTime() : "05:00 PM")
                 .vehicleId(request.getVehicleId())
-                .vehicleName(request.getVehicleName() != null ? request.getVehicleName() : "VinFast EV")
+                .vehicleName(request.getVehicleName() != null ? request.getVehicleName() : "VinFast")
                 .customerName(request.getCustomerName())
                 .driverName(request.getDriverName())
                 .notes(request.getNotes())
                 .color(request.getColor() != null ? request.getColor() : "#10B981")
                 .build();
 
-        manualEvents.add(event);
-        return event;
+        return toResponse(calendarEventRepository.save(entity));
+    }
+
+    public CalendarEventDTO.EventResponse updateEvent(String eventCode, CalendarEventDTO.CreateEventRequest request) {
+        CalendarEvent entity = calendarEventRepository.findByEventCode(eventCode)
+                .orElseThrow(() -> new IllegalArgumentException("Calendar event not found: " + eventCode));
+        entity.setTitle(request.getTitle());
+        if (request.getType() != null) entity.setType(request.getType());
+        if (request.getStatus() != null) entity.setStatus(request.getStatus());
+        entity.setStartDate(request.getStartDate());
+        entity.setEndDate(request.getEndDate());
+        if (request.getStartTime() != null) entity.setStartTime(request.getStartTime());
+        if (request.getEndTime() != null) entity.setEndTime(request.getEndTime());
+        entity.setVehicleId(request.getVehicleId());
+        entity.setVehicleName(request.getVehicleName());
+        entity.setCustomerName(request.getCustomerName());
+        entity.setDriverName(request.getDriverName());
+        entity.setNotes(request.getNotes());
+        if (request.getColor() != null) entity.setColor(request.getColor());
+        return toResponse(calendarEventRepository.save(entity));
+    }
+
+    public void deleteEvent(String eventCode) {
+        CalendarEvent entity = calendarEventRepository.findByEventCode(eventCode)
+                .orElseThrow(() -> new IllegalArgumentException("Calendar event not found: " + eventCode));
+        calendarEventRepository.delete(entity);
+    }
+
+    private CalendarEventDTO.EventResponse toResponse(CalendarEvent e) {
+        return CalendarEventDTO.EventResponse.builder()
+                .id(e.getEventCode())
+                .title(e.getTitle())
+                .type(e.getType())
+                .status(e.getStatus())
+                .startDate(e.getStartDate())
+                .endDate(e.getEndDate())
+                .startTime(e.getStartTime())
+                .endTime(e.getEndTime())
+                .vehicleId(e.getVehicleId())
+                .vehicleName(e.getVehicleName())
+                .customerName(e.getCustomerName())
+                .driverName(e.getDriverName())
+                .notes(e.getNotes())
+                .color(e.getColor())
+                .build();
     }
 }

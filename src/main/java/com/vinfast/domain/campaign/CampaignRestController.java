@@ -1,11 +1,6 @@
 package com.vinfast.domain.campaign;
 
-import com.vinfast.domain.user.User;
-
-import com.vinfast.domain.user.UserService;
-
-import com.vinfast.domain.campaign.ServiceCampaign;
-import com.vinfast.domain.campaign.ServiceCampaignService;
+import com.vinfast.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
@@ -29,28 +24,27 @@ public class CampaignRestController {
 
     @GetMapping
     @Operation(summary = "Get all campaigns with pagination")
-    public ResponseEntity<Page<ServiceCampaign>> getAllCampaigns(
+    public ResponseEntity<ApiResponse<List<ServiceCampaignDTO>>> getAllCampaigns(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Page<ServiceCampaign> campaigns = campaignService.findAll(
                 PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(campaigns);
+        return ResponseEntity.ok(ApiResponse.paginated(campaigns, ServiceCampaignDTO::fromEntity));
     }
 
     @GetMapping("/active")
     @Operation(summary = "Get active campaigns")
-    public ResponseEntity<List<ServiceCampaign>> getActiveCampaigns() {
-        return ResponseEntity.ok(campaignService.findActiveCampaigns());
+    public ResponseEntity<ApiResponse<List<ServiceCampaignDTO>>> getActiveCampaigns() {
+        List<ServiceCampaignDTO> list = campaignService.findActiveCampaigns().stream()
+                .map(ServiceCampaignDTO::fromEntity).toList();
+        return ResponseEntity.ok(ApiResponse.success(list));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get campaign by ID")
-    public ResponseEntity<ServiceCampaign> getCampaignById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> getCampaignById(@PathVariable Long id) {
         return campaignService.findById(id)
-                .map(ResponseEntity::ok)
+                .map(c -> ResponseEntity.ok(ApiResponse.success(ServiceCampaignDTO.fromEntity(c))))
                 .orElse(ResponseEntity.notFound().build());
     }
 }
-
-
-

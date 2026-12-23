@@ -1,21 +1,25 @@
 package com.vinfast.domain.user;
 
+import com.vinfast.common.dto.ApiResponse;
 import com.vinfast.domain.analytics.ReportService;
 import com.vinfast.domain.audit.AuditLog;
+import com.vinfast.domain.audit.AuditLogDTO;
 import com.vinfast.domain.audit.AuditLogService;
 import com.vinfast.domain.campaign.ServiceCampaign;
+import com.vinfast.domain.campaign.ServiceCampaignDTO;
 import com.vinfast.domain.campaign.ServiceCampaignService;
 import com.vinfast.domain.claim.WarrantyClaim;
+import com.vinfast.domain.claim.WarrantyClaimResponseDTO;
 import com.vinfast.domain.claim.WarrantyClaimService;
 import com.vinfast.domain.customer.Customer;
 import com.vinfast.domain.customer.CustomerService;
-import com.vinfast.domain.inventory.Inventory;
+import com.vinfast.domain.inventory.InventoryDTO;
 import com.vinfast.domain.inventory.InventoryService;
 import com.vinfast.domain.inventory.Part;
 import com.vinfast.domain.inventory.PartService;
+import com.vinfast.domain.user.dto.AdminUserDTO;
 import com.vinfast.domain.vehicle.Vehicle;
 import com.vinfast.domain.vehicle.VehicleService;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,13 +31,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Pure REST Controller for Admin operations (/api/v1/admin/*).
+ * Pure REST Controller for Admin operations (/api/v1/admin/*), standardized with ApiResponse & DTOs.
  */
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -75,12 +80,12 @@ public class AdminController {
 
     @GetMapping("/stats")
     @Operation(summary = "Admin dashboard statistics", description = "Retrieve global system statistics")
-    public ResponseEntity<Map<String, Object>> getAdminStats() {
-        Map<String, Object> stats = reportService.getDashboardStats();
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getAdminStats() {
+        Map<String, Object> stats = new HashMap<>(reportService.getDashboardStats());
         stats.put("claimStats", reportService.getClaimStatsByStatus());
         stats.put("campaignStats", reportService.getCampaignStatsByStatus());
         stats.put("vehicleStats", reportService.getVehicleStatsByStatus());
-        return ResponseEntity.ok(stats);
+        return ResponseEntity.ok(ApiResponse.success(stats));
     }
 
     // ==========================================
@@ -89,51 +94,60 @@ public class AdminController {
 
     @GetMapping("/users")
     @Operation(summary = "List users", description = "Retrieve a paginated list of all system users")
-    public ResponseEntity<Page<User>> listUsers(@RequestParam(defaultValue = "0") int page,
-                                                @RequestParam(defaultValue = "10") int size,
-                                                @RequestParam(required = false) String search) {
+    public ResponseEntity<ApiResponse<List<AdminUserDTO>>> listUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
         Page<User> users = userService.searchUsers(
                 search != null ? search : "",
                 PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(users);
+        return ResponseEntity.ok(ApiResponse.paginated(users, AdminUserDTO::fromEntity));
+    }
+
+    @GetMapping("/roles")
+    @Operation(summary = "List roles", description = "Retrieve available system roles")
+    public ResponseEntity<ApiResponse<List<String>>> listRoles() {
+        return ResponseEntity.ok(ApiResponse.success(roleRepository.findAll().stream().map(Role::getName).sorted().toList()));
     }
 
     @PostMapping("/users")
     @Operation(summary = "Create user", description = "Create a new system user with specified roles")
-    public ResponseEntity<?> createUser(@Valid @RequestBody User user,
-                                        @RequestParam(required = false) List<String> roleNames) {
+    public ResponseEntity<ApiResponse<AdminUserDTO>> createUser(
+            @Valid @RequestBody User user,
+            @RequestParam(required = false) List<String> roleNames) {
         Set<String> roles = roleNames != null ? new HashSet<>(roleNames) : new HashSet<>();
         User createdUser = userService.createUser(user, roles);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Tạo người dùng thành công", AdminUserDTO.fromEntity(createdUser)));
     }
 
     @GetMapping("/users/{id}")
     @Operation(summary = "Get user details", description = "Retrieve a user by ID")
-    public ResponseEntity<User> getUser(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<AdminUserDTO>> getUser(@PathVariable Long id) {
         User user = userService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        return ResponseEntity.ok(user);
+        return ResponseEntity.ok(ApiResponse.success(AdminUserDTO.fromEntity(user)));
     }
 
     @PutMapping("/users/{id}")
     @Operation(summary = "Update user", description = "Update user profile details")
-    public ResponseEntity<User> updateUser(@PathVariable Long id, @Valid @RequestBody User user) {
+    public ResponseEntity<ApiResponse<AdminUserDTO>> updateUser(@PathVariable Long id, @Valid @RequestBody User user) {
         User updatedUser = userService.updateUser(id, user);
-        return ResponseEntity.ok(updatedUser);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật người dùng thành công", AdminUserDTO.fromEntity(updatedUser)));
     }
 
     @PostMapping("/users/{id}/toggle")
     @Operation(summary = "Toggle user active status", description = "Enable or disable a user account")
-    public ResponseEntity<Map<String, Object>> toggleUserStatus(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> toggleUserStatus(@PathVariable Long id) {
         userService.toggleUserStatus(id);
-        return ResponseEntity.ok(Map.of("status", "success", "message", "User status toggled successfully"));
+        return ResponseEntity.ok(ApiResponse.success("Đã cập nhật trạng thái tài khoản", null));
     }
 
     @DeleteMapping("/users/{id}")
     @Operation(summary = "Delete user", description = "Delete a user account by ID")
-    public ResponseEntity<Map<String, Object>> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
-        return ResponseEntity.ok(Map.of("status", "success", "message", "User deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success("Đã xóa tài khoản", null));
     }
 
     // ==========================================
@@ -141,36 +155,38 @@ public class AdminController {
     // ==========================================
 
     @GetMapping("/campaigns")
-    @Operation(summary = "List campaigns", description = "Retrieve paginated service campaigns")
-    public ResponseEntity<Page<ServiceCampaign>> listCampaigns(@RequestParam(defaultValue = "0") int page,
-                                                                @RequestParam(defaultValue = "10") int size,
-                                                                @RequestParam(required = false) String search) {
+    public ResponseEntity<ApiResponse<List<ServiceCampaignDTO>>> listCampaigns(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
         Page<ServiceCampaign> campaigns = campaignService.searchCampaigns(
                 search, PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(campaigns);
+        return ResponseEntity.ok(ApiResponse.paginated(campaigns, ServiceCampaignDTO::fromEntity));
     }
 
     @PostMapping("/campaigns")
-    @Operation(summary = "Create campaign", description = "Create a new service campaign / recall")
-    public ResponseEntity<ServiceCampaign> createCampaign(@Valid @RequestBody ServiceCampaign campaign, Authentication auth) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> createCampaign(
+            @Valid @RequestBody ServiceCampaign campaign,
+            Authentication auth) {
         Long createdById = userService.findByUsername(auth.getName()).map(User::getId).orElse(null);
         ServiceCampaign created = campaignService.createCampaign(campaign, createdById);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Tạo chiến dịch thành công", ServiceCampaignDTO.fromEntity(created)));
     }
 
     @GetMapping("/campaigns/{id}")
-    @Operation(summary = "Get campaign details", description = "Retrieve a campaign by ID")
-    public ResponseEntity<ServiceCampaign> getCampaign(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> getCampaign(@PathVariable Long id) {
         ServiceCampaign campaign = campaignService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Campaign not found"));
-        return ResponseEntity.ok(campaign);
+        return ResponseEntity.ok(ApiResponse.success(ServiceCampaignDTO.fromEntity(campaign)));
     }
 
     @PutMapping("/campaigns/{id}")
-    @Operation(summary = "Update campaign", description = "Update an existing campaign")
-    public ResponseEntity<ServiceCampaign> updateCampaign(@PathVariable Long id, @Valid @RequestBody ServiceCampaign campaign) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> updateCampaign(
+            @PathVariable Long id,
+            @Valid @RequestBody ServiceCampaign campaign) {
         ServiceCampaign updated = campaignService.updateCampaign(id, campaign);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật chiến dịch thành công", ServiceCampaignDTO.fromEntity(updated)));
     }
 
     // ==========================================
@@ -178,103 +194,94 @@ public class AdminController {
     // ==========================================
 
     @GetMapping("/claims")
-    @Operation(summary = "List warranty claims", description = "Retrieve paginated warranty claims")
-    public ResponseEntity<Page<WarrantyClaim>> listClaims(@RequestParam(defaultValue = "0") int page,
-                                                           @RequestParam(defaultValue = "10") int size) {
+    public ResponseEntity<ApiResponse<List<WarrantyClaimResponseDTO>>> listClaims(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         Page<WarrantyClaim> claims = claimService.findAll(PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(claims);
+        return ResponseEntity.ok(ApiResponse.paginated(claims, WarrantyClaimResponseDTO::fromEntity));
     }
 
     @GetMapping("/claims/{id}")
-    @Operation(summary = "Get claim details", description = "Retrieve a warranty claim by ID")
-    public ResponseEntity<WarrantyClaim> getClaim(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> getClaim(@PathVariable Long id) {
         WarrantyClaim claim = claimService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
-        return ResponseEntity.ok(claim);
+        return ResponseEntity.ok(ApiResponse.success(WarrantyClaimResponseDTO.fromEntity(claim)));
     }
 
     @PostMapping("/claims/{id}/approve")
-    @Operation(summary = "Approve warranty claim", description = "Approve a claim by ID")
-    public ResponseEntity<WarrantyClaim> approveClaim(@PathVariable Long id, Authentication auth) {
+    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> approveClaim(@PathVariable Long id, Authentication auth) {
         Long reviewerId = userService.findByUsername(auth.getName()).map(User::getId).orElse(null);
         WarrantyClaim claim = claimService.approveClaim(id, reviewerId);
-        return ResponseEntity.ok(claim);
+        return ResponseEntity.ok(ApiResponse.success("Duyệt yêu cầu thành công", WarrantyClaimResponseDTO.fromEntity(claim)));
     }
 
     @PostMapping("/claims/{id}/reject")
-    @Operation(summary = "Reject warranty claim", description = "Reject a claim by ID with reason")
-    public ResponseEntity<WarrantyClaim> rejectClaim(@PathVariable Long id, @RequestParam String rejectionReason, Authentication auth) {
+    public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> rejectClaim(
+            @PathVariable Long id,
+            @RequestParam String rejectionReason,
+            Authentication auth) {
         Long reviewerId = userService.findByUsername(auth.getName()).map(User::getId).orElse(null);
         WarrantyClaim claim = claimService.rejectClaim(id, reviewerId, rejectionReason);
-        return ResponseEntity.ok(claim);
+        return ResponseEntity.ok(ApiResponse.success("Đã từ chối yêu cầu", WarrantyClaimResponseDTO.fromEntity(claim)));
     }
 
     // ==========================================
-    // VEHICLE MANAGEMENT (/api/v1/admin/vehicles)
+    // VEHICLE & CUSTOMER SUMMARY
     // ==========================================
 
     @GetMapping("/vehicles")
-    @Operation(summary = "List vehicles", description = "Retrieve paginated vehicles")
-    public ResponseEntity<Page<Vehicle>> listVehicles(@RequestParam(defaultValue = "0") int page,
-                                                       @RequestParam(defaultValue = "10") int size,
-                                                       @RequestParam(required = false) String search) {
+    public ResponseEntity<ApiResponse<List<Vehicle>>> listVehicles(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
         Page<Vehicle> vehicles = vehicleService.searchVehicles(
                 search != null ? search : "",
                 PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(vehicles);
+        return ResponseEntity.ok(ApiResponse.paginated(vehicles, v -> v));
     }
 
     @GetMapping("/vehicles/{id}")
-    @Operation(summary = "Get vehicle details", description = "Retrieve vehicle details by ID")
-    public ResponseEntity<Vehicle> getVehicle(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Vehicle>> getVehicle(@PathVariable Long id) {
         Vehicle vehicle = vehicleService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Vehicle not found"));
-        return ResponseEntity.ok(vehicle);
+        return ResponseEntity.ok(ApiResponse.success(vehicle));
     }
 
-    // ==========================================
-    // CUSTOMER MANAGEMENT (/api/v1/admin/customers)
-    // ==========================================
-
     @GetMapping("/customers")
-    @Operation(summary = "List customers", description = "Retrieve paginated customers")
-    public ResponseEntity<Page<Customer>> listCustomers(@RequestParam(defaultValue = "0") int page,
-                                                         @RequestParam(defaultValue = "10") int size,
-                                                         @RequestParam(required = false) String search) {
+    public ResponseEntity<ApiResponse<List<Customer>>> listCustomers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
         Page<Customer> customers = customerService.searchCustomers(
                 search != null ? search : "",
                 PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(customers);
+        return ResponseEntity.ok(ApiResponse.paginated(customers, c -> c));
     }
 
     // ==========================================
-    // PARTS & INVENTORY MANAGEMENT (/api/v1/admin/parts, /api/v1/admin/inventory)
+    // PARTS, INVENTORY & AUDIT LOGS
     // ==========================================
 
     @GetMapping("/parts")
-    @Operation(summary = "List parts catalog", description = "Retrieve master parts catalog")
-    public ResponseEntity<Page<Part>> listParts(@RequestParam(defaultValue = "0") int page,
-                                                 @RequestParam(defaultValue = "10") int size,
-                                                 @RequestParam(required = false) String search) {
+    public ResponseEntity<ApiResponse<List<InventoryDTO.PartDTO>>> listParts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
         Page<Part> parts = partService.searchParts(search, PageRequest.of(page, size, Sort.by("name")));
-        return ResponseEntity.ok(parts);
+        return ResponseEntity.ok(ApiResponse.paginated(parts, InventoryDTO.PartDTO::fromEntity));
     }
 
     @GetMapping("/inventory")
-    @Operation(summary = "List inventory stock", description = "Retrieve all service center inventory stock")
-    public ResponseEntity<List<Inventory>> listInventory() {
-        return ResponseEntity.ok(inventoryService.findAll());
+    public ResponseEntity<ApiResponse<List<InventoryDTO>>> listInventory() {
+        return ResponseEntity.ok(ApiResponse.success(
+                inventoryService.findAll().stream().map(InventoryDTO::fromEntity).toList()));
     }
 
-    // ==========================================
-    // AUDIT LOGS (/api/v1/admin/audit-logs)
-    // ==========================================
-
     @GetMapping("/audit-logs")
-    @Operation(summary = "List system audit logs", description = "Retrieve paginated system audit logs")
-    public ResponseEntity<Page<AuditLog>> listAuditLogs(@RequestParam(defaultValue = "0") int page,
-                                                         @RequestParam(defaultValue = "20") int size) {
+    public ResponseEntity<ApiResponse<List<AuditLogDTO>>> listAuditLogs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         Page<AuditLog> auditLogs = auditLogService.findAll(PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(auditLogs);
+        return ResponseEntity.ok(ApiResponse.paginated(auditLogs, AuditLogDTO::fromEntity));
     }
 }

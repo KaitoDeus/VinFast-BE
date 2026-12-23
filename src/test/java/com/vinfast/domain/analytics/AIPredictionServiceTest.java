@@ -4,6 +4,7 @@ package com.vinfast.domain.analytics;
 
 import com.vinfast.domain.analytics.AIPredictionService;
 import com.vinfast.domain.vehicle.Vehicle;
+import com.vinfast.domain.vehicle.VehicleRepository;
 import com.vinfast.domain.claim.WarrantyClaim;
 import com.vinfast.domain.claim.WarrantyClaimRepository;
 
@@ -25,6 +26,9 @@ public class AIPredictionServiceTest {
 
     @Mock
     private WarrantyClaimRepository claimRepository;
+
+    @Mock
+    private VehicleRepository vehicleRepository;
 
     @InjectMocks
     private AIPredictionService aiPredictionService;
@@ -70,12 +74,12 @@ public class AIPredictionServiceTest {
         WarrantyClaim claim = new WarrantyClaim();
         claim.setVehicle(vehicle);
 
+        when(vehicleRepository.countByModelNameOrModel("Model 3")).thenReturn(10L);
         when(claimRepository.findAll()).thenReturn(Arrays.asList(claim));
 
         double score = aiPredictionService.calculateModelRiskScore("Model 3");
 
-        // failureRate = 1 / 1000 = 0.001
-        // score = 0.001 * 100 * 2.5 = 0.25
-        assertEquals(0.25, score);
+        // failureRate = 1 / 10 = 0.1 -> 0.1 * 100 * 2.5 = 25.0
+        assertEquals(25.0, score);
     }
 }

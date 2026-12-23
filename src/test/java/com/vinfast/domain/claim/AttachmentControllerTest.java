@@ -80,9 +80,10 @@ class AttachmentControllerTest {
                         .param("description", "Front battery diagnostic photo")
                         .with(csrf()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(10))
-                .andExpect(jsonPath("$.fileName").value("diagnostic_photo.jpg"))
-                .andExpect(jsonPath("$.attachmentType").value("PHOTO"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(10))
+                .andExpect(jsonPath("$.data.fileName").value("diagnostic_photo.jpg"))
+                .andExpect(jsonPath("$.data.attachmentType").value("PHOTO"));
     }
 
     @Test
@@ -108,8 +109,9 @@ class AttachmentControllerTest {
 
         mockMvc.perform(get("/api/v1/claims/1/attachments"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(10))
-                .andExpect(jsonPath("$[0].fileName").value("diagnostic_photo.jpg"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].id").value(10))
+                .andExpect(jsonPath("$.data[0].fileName").value("diagnostic_photo.jpg"));
     }
 
     @Test
@@ -119,6 +121,7 @@ class AttachmentControllerTest {
 
         mockMvc.perform(delete("/api/v1/attachments/10").with(csrf()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Attachment deleted successfully"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Đã xóa tệp đính kèm"));
     }
 }

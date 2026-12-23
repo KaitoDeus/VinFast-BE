@@ -1,5 +1,6 @@
 package com.vinfast.domain.campaign;
 
+import com.vinfast.common.dto.ApiResponse;
 import com.vinfast.domain.user.User;
 import com.vinfast.domain.user.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,7 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.util.List;
 
 /**
  * REST Controller for Service Campaign (Recall) management (EVM Staff).
@@ -33,48 +34,54 @@ public class CampaignController {
 
     @GetMapping
     @Operation(summary = "List campaigns", description = "View a paginated list of all service campaigns/recalls")
-    public ResponseEntity<Page<ServiceCampaign>> list(@RequestParam(defaultValue = "0") int page,
-                                                       @RequestParam(defaultValue = "10") int size,
-                                                       @RequestParam(required = false) String search) {
+    public ResponseEntity<ApiResponse<List<ServiceCampaignDTO>>> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
         Page<ServiceCampaign> campaigns = campaignService.searchCampaigns(
                 search, PageRequest.of(page, size, Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(campaigns);
+        return ResponseEntity.ok(ApiResponse.paginated(campaigns, ServiceCampaignDTO::fromEntity));
     }
 
     @PostMapping
     @Operation(summary = "Create campaign", description = "Create a new service campaign / recall")
-    public ResponseEntity<ServiceCampaign> create(@Valid @RequestBody ServiceCampaign campaign, Authentication auth) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> create(
+            @Valid @RequestBody ServiceCampaign campaign,
+            Authentication auth) {
         Long createdById = userService.findByUsername(auth.getName()).map(User::getId).orElse(null);
         ServiceCampaign created = campaignService.createCampaign(campaign, createdById);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Tạo chiến dịch thành công", ServiceCampaignDTO.fromEntity(created)));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get campaign details", description = "Retrieve campaign details by ID")
-    public ResponseEntity<ServiceCampaign> getById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> getById(@PathVariable Long id) {
         ServiceCampaign campaign = campaignService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Campaign not found"));
-        return ResponseEntity.ok(campaign);
+        return ResponseEntity.ok(ApiResponse.success(ServiceCampaignDTO.fromEntity(campaign)));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Update campaign", description = "Update an existing campaign")
-    public ResponseEntity<ServiceCampaign> update(@PathVariable Long id, @Valid @RequestBody ServiceCampaign campaign) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> update(
+            @PathVariable Long id,
+            @Valid @RequestBody ServiceCampaign campaign) {
         ServiceCampaign updated = campaignService.updateCampaign(id, campaign);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật chiến dịch thành công", ServiceCampaignDTO.fromEntity(updated)));
     }
 
     @PostMapping("/{id}/activate")
     @Operation(summary = "Activate campaign", description = "Set campaign status to ACTIVE")
-    public ResponseEntity<ServiceCampaign> activate(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> activate(@PathVariable Long id) {
         ServiceCampaign campaign = campaignService.activateCampaign(id);
-        return ResponseEntity.ok(campaign);
+        return ResponseEntity.ok(ApiResponse.success("Đã kích hoạt chiến dịch", ServiceCampaignDTO.fromEntity(campaign)));
     }
 
     @PostMapping("/{id}/complete")
     @Operation(summary = "Complete campaign", description = "Set campaign status to COMPLETED")
-    public ResponseEntity<ServiceCampaign> complete(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ServiceCampaignDTO>> complete(@PathVariable Long id) {
         ServiceCampaign campaign = campaignService.completeCampaign(id);
-        return ResponseEntity.ok(campaign);
+        return ResponseEntity.ok(ApiResponse.success("Đã hoàn tất chiến dịch", ServiceCampaignDTO.fromEntity(campaign)));
     }
 }
