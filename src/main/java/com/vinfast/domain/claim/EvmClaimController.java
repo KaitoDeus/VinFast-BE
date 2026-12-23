@@ -33,10 +33,18 @@ public class EvmClaimController {
                                                      @RequestParam(defaultValue = "10") int size,
                                                      @RequestParam(required = false) String status) {
         Page<WarrantyClaim> claims;
-        if (status != null && !status.isEmpty()) {
-            claims = claimService.findAll(PageRequest.of(page, size, Sort.by("createdAt").descending()));
+        if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status.trim())) {
+            try {
+                WarrantyClaim.ClaimStatus parsedStatus = WarrantyClaim.ClaimStatus.valueOf(status.trim().toUpperCase());
+                claims = claimService.findByStatuses(
+                        java.util.List.of(parsedStatus),
+                        PageRequest.of(page, size, Sort.by("createdAt").descending())
+                );
+            } catch (IllegalArgumentException e) {
+                claims = claimService.findAll(PageRequest.of(page, size, Sort.by("createdAt").descending()));
+            }
         } else {
-            claims = claimService.findPendingClaims(PageRequest.of(page, size, Sort.by("createdAt").descending()));
+            claims = claimService.findAll(PageRequest.of(page, size, Sort.by("createdAt").descending()));
         }
         return ResponseEntity.ok(claims);
     }

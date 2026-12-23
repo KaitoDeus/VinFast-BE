@@ -16,6 +16,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/calendar")
+@org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
 @Tag(name = "Calendar & Scheduling", description = "Lịch biểu cho thuê, bảo dưỡng kỹ thuật và sự kiện xe điện")
 public class CalendarController {
 

@@ -143,11 +143,7 @@ public class PreOrderService {
                 .build();
 
         PreOrder saved = preOrderRepository.save(preOrder);
-        PreOrderDTO.Response response = toResponse(saved);
-        if (isNewAccount) {
-            response.setTemporaryPassword(generatedRawPassword);
-        }
-        return response;
+        return toResponse(saved);
     }
 
     public PreOrderDTO.Response updateStatus(Long id, String newStatus) {

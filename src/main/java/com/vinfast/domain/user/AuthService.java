@@ -107,9 +107,9 @@ public class AuthService {
             username = username + "_" + System.currentTimeMillis() % 10000;
         }
 
-        Role clientRole = roleRepository.findByName("ROLE_CLIENT")
-                .or(() -> roleRepository.findByName("CLIENT"))
-                .orElseGet(() -> roleRepository.save(Role.builder().name("ROLE_CLIENT").description("Client role").build()));
+        Role clientRole = roleRepository.findByName(UserRole.CLIENT.name())
+                .or(() -> roleRepository.findByName("ROLE_CLIENT"))
+                .orElseGet(() -> roleRepository.save(Role.builder().name(UserRole.CLIENT.name()).description("Client role").build()));
 
         User newUser = User.builder()
                 .username(username)
@@ -224,6 +224,46 @@ public class AuthService {
                 .role(primaryRole)
                 .avatar(user.getAvatarUrl() != null ? user.getAvatarUrl() : "/team/avatar-1.png")
                 .roles(roleNames)
+                .build();
+    }
+
+    public AuthDTO.LoginResponse refreshAccessToken(String rawRefreshToken) {
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(rawRefreshToken)
+                .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+
+        if (refreshToken.getExpiryDate() == null || refreshToken.getExpiryDate().isBefore(Instant.now())) {
+            refreshTokenRepository.delete(refreshToken);
+            throw new BadCredentialsException("Refresh token has expired. Please sign in again.");
+        }
+
+        User user = refreshToken.getUser();
+        List<org.springframework.security.core.authority.SimpleGrantedAuthority> authorities = user.getRoles().stream()
+                .map(r -> {
+                    String name = r.getName();
+                    return new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                            name.startsWith("ROLE_") ? name : "ROLE_" + name);
+                })
+                .collect(Collectors.toList());
+
+        Authentication auth = new UsernamePasswordAuthenticationToken(user.getUsername(), null, authorities);
+        String newAccessToken = tokenProvider.generateToken(auth);
+        List<String> roleNames = authorities.stream().map(GrantedAuthority::getAuthority).collect(Collectors.toList());
+        String primaryRole = roleNames.isEmpty() ? "CLIENT" : roleNames.get(0).replace("ROLE_", "");
+
+        return AuthDTO.LoginResponse.builder()
+                .accessToken(newAccessToken)
+                .token(newAccessToken)
+                .refreshToken(refreshToken.getToken())
+                .tokenType("Bearer")
+                .expiresIn(900L)
+                .user(AuthDTO.UserSummary.builder()
+                        .id(user.getId())
+                        .email(user.getEmail())
+                        .fullName(user.getFullName())
+                        .role(primaryRole)
+                        .avatar(user.getAvatarUrl() != null ? user.getAvatarUrl() : "/team/avatar-1.png")
+                        .roles(roleNames)
+                        .build())
                 .build();
     }
 

@@ -18,6 +18,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/v1/dashboard")
+@org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
 @Tag(name = "Dashboard REST API", description = "Operations for retrieving system analytics and dashboard statistics")
 public class DashboardController {
 

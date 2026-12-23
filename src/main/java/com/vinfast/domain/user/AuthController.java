@@ -63,6 +63,13 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(profile));
     }
 
+    @PostMapping("/refresh")
+    @Operation(summary = "Làm mới Access Token", description = "Sử dụng Refresh Token hợp lệ để cấp Access Token mới")
+    public ResponseEntity<ApiResponse<AuthDTO.LoginResponse>> refresh(@Valid @RequestBody AuthDTO.RefreshTokenRequest request) {
+        AuthDTO.LoginResponse response = authService.refreshAccessToken(request.getRefreshToken());
+        return ResponseEntity.ok(ApiResponse.success("Làm mới token thành công", response));
+    }
+
     @PostMapping("/logout")
     @Operation(summary = "Đăng xuất hệ thống", description = "Hủy phiên đăng nhập của người dùng")
     public ResponseEntity<ApiResponse<Void>> logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {

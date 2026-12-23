@@ -124,4 +124,12 @@ public class AuthDTO {
         @Size(min = 6, message = "Password must be at least 6 characters")
         private String newPassword;
     }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class RefreshTokenRequest {
+        @NotBlank(message = "Refresh token is required")
+        private String refreshToken;
+    }
 }

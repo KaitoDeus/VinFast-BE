@@ -43,12 +43,13 @@ public class OpenApiConfig {
                                                 .license(new License()
                                                                 .name("Apache 2.0")
                                                                 .url("http://springdoc.org")))
-                                .addSecurityItem(new SecurityRequirement().addList("basicAuth"))
+                                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
                                 .components(new io.swagger.v3.oas.models.Components()
-                                                .addSecuritySchemes("basicAuth", new SecurityScheme()
-                                                                .name("basicAuth")
+                                                .addSecuritySchemes("bearerAuth", new SecurityScheme()
+                                                                .name("bearerAuth")
                                                                 .type(SecurityScheme.Type.HTTP)
-                                                                .scheme("basic")));
+                                                                .scheme("bearer")
+                                                                .bearerFormat("JWT")));
         }
 
         @Bean
@@ -63,7 +64,7 @@ public class OpenApiConfig {
         public GroupedOpenApi scStaffApi() {
                 return GroupedOpenApi.builder()
                                 .group("1-Service-Center-Operations")
-                                .pathsToMatch("/sc/**")
+                                .pathsToMatch("/api/v1/sc/**")
                                 .addOpenApiCustomizer(openApi -> openApi.getInfo()
                                                 .setDescription("Required Roles: `SC_STAFF`, `SC_TECHNICIAN`, `ADMIN`"))
                                 .build();
@@ -73,7 +74,7 @@ public class OpenApiConfig {
         public GroupedOpenApi evmStaffApi() {
                 return GroupedOpenApi.builder()
                                 .group("2-Manufacturer-Operations")
-                                .pathsToMatch("/evm/**")
+                                .pathsToMatch("/api/v1/evm/**")
                                 .addOpenApiCustomizer(openApi -> openApi.getInfo()
                                                 .setDescription("Required Roles: `EVM_STAFF`, `ADMIN`"))
                                 .build();
@@ -83,7 +84,7 @@ public class OpenApiConfig {
         public GroupedOpenApi adminApi() {
                 return GroupedOpenApi.builder()
                                 .group("3-Admin-Operations")
-                                .pathsToMatch("/admin/**")
+                                .pathsToMatch("/api/v1/admin/**")
                                 .addOpenApiCustomizer(
                                                 openApi -> openApi.getInfo().setDescription("Required Role: `ADMIN`"))
                                 .build();

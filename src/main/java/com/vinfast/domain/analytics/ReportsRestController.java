@@ -20,6 +20,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/reports")
+@org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'FLEET_MANAGER', 'EVM_STAFF', 'SC_STAFF', 'DISPATCHER')")
 @Tag(name = "Reports API", description = "Endpoints for dashboard statistics and analytics")
 public class ReportsRestController {
 

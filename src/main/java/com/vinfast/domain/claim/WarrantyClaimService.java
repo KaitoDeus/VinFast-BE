@@ -91,6 +91,10 @@ public class WarrantyClaimService {
                 pageable);
     }
 
+    public Page<WarrantyClaim> findByStatuses(List<WarrantyClaim.ClaimStatus> statuses, Pageable pageable) {
+        return claimRepository.findByStatusIn(statuses, pageable);
+    }
+
     public WarrantyClaim createClaim(WarrantyClaim claim, @NonNull Long vehicleId, Long vehiclePartId,
             Long submittedById) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)

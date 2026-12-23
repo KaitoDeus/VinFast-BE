@@ -26,6 +26,7 @@ public class TelemetryController {
     }
 
     @GetMapping("/vehicles")
+    @org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
     @Operation(summary = "Vị trí GPS & trạng thái xe thời gian thực", description = "Lấy snapshot tọa độ GPS, tốc độ, dung lượng pin và trạng thái của toàn bộ đội xe")
     public ResponseEntity<ApiResponse<List<TelemetryDTO.LiveVehicleTrackingDTO>>> getLiveVehicles() {
         List<TelemetryDTO.LiveVehicleTrackingDTO> vehicles = telemetryService.getLiveFleetTelemetry();
