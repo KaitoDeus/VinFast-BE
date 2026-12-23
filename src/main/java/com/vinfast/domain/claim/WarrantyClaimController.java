@@ -44,7 +44,7 @@ public class WarrantyClaimController {
         User user = userService.findByUsername(auth.getName()).orElse(null);
         Page<WarrantyClaim> claims;
 
-        boolean isAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPER_ADMIN"));
         boolean isEvmStaff = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_EVM_STAFF"));
 
         if (isAdmin || isEvmStaff) {
@@ -57,6 +57,23 @@ public class WarrantyClaimController {
             claims = Page.empty(PageRequest.of(page, size));
         }
         return ResponseEntity.ok(ApiResponse.paginated(claims, WarrantyClaimResponseDTO::fromEntity));
+    }
+
+    @GetMapping("/technicians")
+    @Transactional(readOnly = true)
+    @Operation(summary = "List available technicians safely (no admin PII)")
+    public ResponseEntity<ApiResponse<List<java.util.Map<String, Object>>>> listTechnicians() {
+        List<java.util.Map<String, Object>> list = userService.findByRole("SC_TECHNICIAN").stream()
+                .map(u -> {
+                    java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("id", u.getId());
+                    m.put("fullName", u.getFullName() != null ? u.getFullName() : u.getUsername());
+                    m.put("username", u.getUsername());
+                    m.put("serviceCenter", u.getServiceCenter() != null ? u.getServiceCenter() : "");
+                    return m;
+                })
+                .toList();
+        return ResponseEntity.ok(ApiResponse.success(list));
     }
 
     @PostMapping

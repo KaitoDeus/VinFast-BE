@@ -97,9 +97,13 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**", "/ws/raw/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
-                        // Specific RBAC prefix routes
+                        // Specific RBAC prefix routes (read-only cross-role rules precede prefix guards)
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/evm/allocations/**", "/api/v1/evm/parts/**").hasAnyRole("EVM_STAFF", "SC_STAFF", "ADMIN", "SUPER_ADMIN", "FLEET_MANAGER")
                         .requestMatchers("/api/v1/evm/**").hasAnyRole("EVM_STAFF", "ADMIN", "SUPER_ADMIN", "FLEET_MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/sc/claims/**").hasAnyRole("SC_STAFF", "SC_TECHNICIAN", "EVM_STAFF", "ADMIN", "SUPER_ADMIN", "FLEET_MANAGER", "DISPATCHER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/sc/claims/*/complete").hasAnyRole("SC_STAFF", "SC_TECHNICIAN", "ADMIN", "SUPER_ADMIN", "FLEET_MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/sc/inventory/**").hasAnyRole("SC_STAFF", "EVM_STAFF", "ADMIN", "SUPER_ADMIN", "FLEET_MANAGER", "DISPATCHER")
                         .requestMatchers("/api/v1/sc/**").hasAnyRole("SC_STAFF", "ADMIN", "SUPER_ADMIN", "FLEET_MANAGER", "DISPATCHER")
                         .requestMatchers("/api/v1/sctech/**").hasAnyRole("SC_TECHNICIAN", "ADMIN", "DRIVER")
                         // General authenticated APIs
