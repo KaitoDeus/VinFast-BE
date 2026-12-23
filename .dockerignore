@@ -1,0 +1,12 @@
+.git
+.github
+.agents
+docs
+target
+uploads
+*.md
+.env
+.env.*
+!.env.example
+docker-compose.yml
+Dockerfile
