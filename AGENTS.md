@@ -3,7 +3,7 @@
 Instructions and guidelines for AI agents working in `VinFast-BE` (`vinfast-be`).
 
 ## Tech Stack
-- **Java 21**, **Spring Boot 3.2.0** (`com.vinfast:vinfast-be`)
+- **Java 25 (LTS)**, **Spring Boot 3.5.5** (`com.vinfast:vinfast-be`), **Lombok 1.18.40**
 - **PostgreSQL** + **Flyway** (`src/main/resources/db/migration/V*__*.sql`)
 - **Spring Security** + **JWT** (`jjwt` 0.12.3) + **RBAC** (`UserRole`)
 - **STOMP WebSocket** (`/ws`, `/ws/raw`), **AOP Audit** (`@Auditable`), **Springdoc OpenAPI** 2.3.0

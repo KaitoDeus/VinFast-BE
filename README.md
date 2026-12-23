@@ -3,7 +3,7 @@
 Backend REST & STOMP WebSocket cho hệ thống **VinFast** (Quản lý Bảo hành Xe điện & Vận hành Đội xe / Đặt cọc B2C).
 
 ## Công nghệ chính
-- **Runtime & Framework:** Java 21, Spring Boot 3.2.0
+- **Runtime & Framework:** Java 25 (LTS), Spring Boot 3.5.5, Lombok 1.18.40
 - **Database & Migration:** PostgreSQL, Flyway (`src/main/resources/db/migration/V1`–`V5`)
 - **Security:** Spring Security, Stateless JWT (`jjwt` 0.12.3), RBAC (`UserRole`)
 - **Realtime & Docs:** STOMP WebSocket (`/ws`, `/ws/raw`), Springdoc OpenAPI 2.3.0, AOP Audit (`@Auditable`), Caffeine/Simple Cache

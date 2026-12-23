@@ -4,7 +4,7 @@ Verified architectural facts, conventions, and known technical debt in `VinFast-
 
 ## Repository & Stack
 - **Repo:** `https://github.com/KaitoDeus/VinFast-BE.git` (branch `main`).
-- **Stack:** Java 21, Spring Boot 3.2.0, PostgreSQL, Flyway (`V1`–`V5`), `jjwt` 0.12.3, Springdoc OpenAPI 2.3.0, STOMP WebSocket (`/ws`, `/ws/raw`), `ConcurrentMapCacheManager`, `@Auditable` AOP, 26 test files.
+- **Stack:** Java 25 (LTS), Spring Boot 3.5.5, Lombok 1.18.40, PostgreSQL 16, Flyway (`V1`–`V5`), `jjwt` 0.12.3, Springdoc OpenAPI 2.3.0, STOMP WebSocket (`/ws`, `/ws/raw`), `ConcurrentMapCacheManager`, `@Auditable` AOP, 27 test files.
 
 ## Known Gaps & Technical Debt
 1. **JWT Config Mismatch:** `.env.example` defines `JWT_SECRET_KEY` / `JWT_EXPIRATION_MS`, whereas `JwtTokenProvider` reads `app.jwt.secret` / `app.jwt.expiration-ms` (unmapped in `application.properties`, falling back to hardcoded defaults).
