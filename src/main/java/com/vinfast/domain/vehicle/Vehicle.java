@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Vehicle entity representing electric vehicles in the VinFast Platform.
- * Supports both Fleet Rental operations and OEM Warranty lifecycle management.
+ * Supports both Fleet Rental operations and VinFast Warranty lifecycle management.
  */
 @Entity
 @Table(name = "vehicles")

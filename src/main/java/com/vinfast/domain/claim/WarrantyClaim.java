@@ -61,13 +61,13 @@ public class WarrantyClaim {
     @Column(name = "labor_hours")
     private Double laborHours;
 
-    @Column(name = "labor_cost", precision = 10, scale = 2)
+    @Column(name = "labor_cost", precision = 15, scale = 2)
     private BigDecimal laborCost;
 
-    @Column(name = "parts_cost", precision = 10, scale = 2)
+    @Column(name = "parts_cost", precision = 15, scale = 2)
     private BigDecimal partsCost;
 
-    @Column(name = "total_cost", precision = 10, scale = 2)
+    @Column(name = "total_cost", precision = 15, scale = 2)
     private BigDecimal totalCost;
 
     @Column(name = "mileage_at_claim")

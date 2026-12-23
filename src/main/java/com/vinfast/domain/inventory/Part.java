@@ -40,7 +40,7 @@ public class Part {
     @Column(nullable = false, length = 30)
     private PartCategory category;
 
-    @Column(precision = 10, scale = 2)
+    @Column(precision = 15, scale = 2)
     private BigDecimal price;
 
     @Column(name = "warranty_months")
