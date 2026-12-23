@@ -10,7 +10,7 @@
 
 | Giai đoạn | Thời gian | Trạng thái | Tỷ lệ |
 | :--- | :--- | :--- | :--- |
-| Giai đoạn 1: Chuẩn hóa Nền tảng & Bảo mật | Ngày 1 – Ngày 14 (`2026-12-23` → `2027-01-05`) | Đang thực hiện | 2/14 ngày |
+| Giai đoạn 1: Chuẩn hóa Nền tảng & Bảo mật | Ngày 1 – Ngày 14 (`2026-12-23` → `2027-01-05`) | Đang thực hiện | 1.5/14 ngày |
 | Giai đoạn 2: Hỗ trợ Tích hợp Auth & Fleet Core | Ngày 15 – Ngày 28 (`2027-01-06` → `2027-01-19`) | Chưa bắt đầu | 0/14 ngày |
 | Giai đoạn 3: Financials, Calendar, WS & Warranty | Ngày 29 – Ngày 42 (`2027-01-20` → `2027-02-02`) | Chưa bắt đầu | 0/14 ngày |
 | Giai đoạn 4: Testing, Performance & Đóng gói MVP | Ngày 43 – Ngày 56 (`2027-02-03` → `2027-02-16`) | Chưa bắt đầu | 0/14 ngày |
@@ -41,8 +41,8 @@
   - [x] Khảo sát toàn bộ codebase, lập SRS (`docs/SRS.md`), cài Agent Skills và GitHub Actions Bots.
   - [x] Refactor package `com.oem.evwarranty` → `com.vinfast` và xóa tên cũ (`EV-WARRANTY`, `OEM`, `ev-platform`).
 - **Ngày 2 (`2026-12-24`):**
-  - [ ] Cài/kiểm tra JDK 21, Maven, PostgreSQL local; chạy `mvn test` làm baseline sau khi đổi package `com.vinfast`.
-  - [ ] Loại bỏ dependency `spring-boot-starter-mail` bị khai báo trùng trong `pom.xml`.
+  - [ ] Cài/kiểm tra JDK 21, Maven, PostgreSQL local; chạy `mvn test` làm baseline sau khi đổi package `com.vinfast`. *(Máy hiện chưa có `java`, `mvn`, PostgreSQL trên `PATH`)*
+  - [x] Loại bỏ dependency `spring-boot-starter-mail` bị khai báo trùng trong `pom.xml`.
 - **Ngày 3 (`2026-12-25`):**
   - [ ] Đồng bộ cấu hình JWT giữa `.env.example` (`JWT_SECRET_KEY`, `JWT_EXPIRATION_MS`) và `JwtTokenProvider` (`app.jwt.secret`, `app.jwt.expiration-ms`) qua `application.properties`.
   - [ ] Viết test kiểm tra load secret & expiration từ env vars.
