@@ -15,7 +15,7 @@
     <artifactId>vinfast-be</artifactId>
     <version>1.0.0</version>
     <name>VinFast</name>
-    <description>VinFast & Warranty Backend System</description>
+    <description>VinFast Warranty and Fleet Backend System</description>
     
     <properties>
         <java.version>21</java.version>
