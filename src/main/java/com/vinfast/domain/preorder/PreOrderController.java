@@ -84,4 +84,19 @@ public class PreOrderController {
         PreOrderDTO.Response updated = preOrderService.updateStatus(id, request.getStatus());
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái xử lý thành công", updated));
     }
+
+    @PostMapping("/{id}/convert")
+    @PreAuthorize("hasAnyRole('DISPATCHER', 'FLEET_MANAGER', 'SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Chuyển đổi đơn đặt cọc thành đơn đặt xe (Booking)")
+    @Auditable(action = "CONVERT_PREORDER_TO_BOOKING", resourceType = "PRE_ORDER")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> convertToBooking(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long vehicleId) {
+        var booking = preOrderService.convertToBooking(id, vehicleId);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Đã chuyển đổi sang Booking " + booking.getBookingCode(), Map.of(
+                        "bookingId", booking.getId(),
+                        "bookingCode", booking.getBookingCode()
+                )));
+    }
 }

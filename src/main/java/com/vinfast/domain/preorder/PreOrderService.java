@@ -1,7 +1,11 @@
 package com.vinfast.domain.preorder;
 
 import com.vinfast.common.enums.UserRole;
+import com.vinfast.domain.booking.Booking;
+import com.vinfast.domain.booking.BookingDTO;
+import com.vinfast.domain.booking.BookingService;
 import com.vinfast.domain.client.ClientProfile;
+import com.vinfast.domain.vehicle.VehicleRepository;
 import com.vinfast.domain.client.ClientProfileRepository;
 import com.vinfast.domain.user.Role;
 import com.vinfast.domain.user.RoleRepository;
@@ -40,6 +44,8 @@ public class PreOrderService {
     private final ClientProfileRepository clientProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final Optional<JavaMailSender> mailSender;
+    private final BookingService bookingService;
+    private final VehicleRepository vehicleRepository;
 
     @Value("${app.frontend.url:${FRONTEND_URL:http://localhost:3000}}")
     private String frontendUrl = "http://localhost:3000";
@@ -49,13 +55,17 @@ public class PreOrderService {
                            RoleRepository roleRepository,
                            ClientProfileRepository clientProfileRepository,
                            PasswordEncoder passwordEncoder,
-                           Optional<JavaMailSender> mailSender) {
+                           Optional<JavaMailSender> mailSender,
+                           BookingService bookingService,
+                           VehicleRepository vehicleRepository) {
         this.preOrderRepository = preOrderRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.clientProfileRepository = clientProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.mailSender = mailSender;
+        this.bookingService = bookingService;
+        this.vehicleRepository = vehicleRepository;
     }
 
     public Page<PreOrderDTO.Response> getPreOrders(String query, String status, Pageable pageable) {
@@ -155,6 +165,33 @@ public class PreOrderService {
 
         preOrder.setStatus(newStatus.toUpperCase());
         return toResponse(preOrderRepository.save(preOrder));
+    }
+
+    public Booking convertToBooking(Long id, Long vehicleId) {
+        PreOrder preOrder = preOrderRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn đặt cọc với ID: " + id));
+
+        Long resolvedVehicleId = vehicleId;
+        if (resolvedVehicleId == null) {
+            resolvedVehicleId = vehicleRepository.findAll().stream()
+                    .findFirst()
+                    .map(v -> v.getId())
+                    .orElseThrow(() -> new IllegalStateException("Chưa có xe nào trong kho để chuyển đổi."));
+        }
+
+        BookingDTO.CreateBookingRequest req = new BookingDTO.CreateBookingRequest();
+        req.setVehicleId(resolvedVehicleId);
+        req.setClientId(preOrder.getUser() != null ? preOrder.getUser().getId() : null);
+        req.setRentalPlan("DAILY");
+        req.setStartDate(java.time.LocalDate.now().plusDays(1));
+        req.setEndDate(java.time.LocalDate.now().plusDays(4));
+        req.setTotalAmount(preOrder.getDepositAmount() != null ? preOrder.getDepositAmount() : BigDecimal.valueOf(2000000));
+        req.setNotes("Chuyển đổi từ đơn đặt cọc " + preOrder.getPreorderCode() + " (" + preOrder.getScooterModel() + " - " + preOrder.getColor() + ")");
+
+        Booking created = bookingService.createBooking(req, preOrder.getUser() != null ? preOrder.getUser().getUsername() : null);
+        preOrder.setStatus("CONFIRMED");
+        preOrderRepository.save(preOrder);
+        return created;
     }
 
     public PreOrderDTO.Response toResponse(PreOrder p) {

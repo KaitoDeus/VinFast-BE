@@ -116,5 +116,30 @@ public class BookingService {
         return bookingRepository.save(booking);
     }
 
+    public Booking updateBooking(Long id, BookingDTO.CreateBookingRequest request) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + id));
+        if (request.getVehicleId() != null) {
+            Vehicle vehicle = vehicleRepository.findById(request.getVehicleId())
+                    .orElseThrow(() -> new IllegalArgumentException("Vehicle not found with ID: " + request.getVehicleId()));
+            booking.setVehicle(vehicle);
+        }
+        if (request.getStartDate() != null) booking.setStartDate(request.getStartDate());
+        if (request.getEndDate() != null) booking.setEndDate(request.getEndDate());
+        if (request.getRentalPlan() != null) {
+            try { booking.setRentalPlan(RentalPlan.valueOf(request.getRentalPlan().toUpperCase())); } catch (Exception ignored) {}
+        }
+        if (request.getTotalAmount() != null) booking.setTotalAmount(request.getTotalAmount());
+        if (request.getNotes() != null) booking.setNotes(request.getNotes());
+        return bookingRepository.save(booking);
+    }
+
+    public void deleteBooking(Long id) {
+        if (!bookingRepository.existsById(id)) {
+            throw new IllegalArgumentException("Booking not found with ID: " + id);
+        }
+        bookingRepository.deleteById(id);
+    }
+
     public record BookingKpiDTO(long upcomingBookings, long pendingBookings, long canceledBookings, long completedBookings, double weeklyGrowthPercentage) {}
 }

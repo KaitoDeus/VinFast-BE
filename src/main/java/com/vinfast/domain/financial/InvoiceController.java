@@ -71,4 +71,23 @@ public class InvoiceController {
         FinancialDTO.InvoiceResponse paid = financialService.markInvoicePaid(id);
         return ResponseEntity.ok(ApiResponse.success("Xác nhận thanh toán thành công", paid));
     }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('FINANCE_OFFICER', 'SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Chỉnh sửa hóa đơn")
+    @Auditable(action = "UPDATE_INVOICE", resourceType = "INVOICE")
+    public ResponseEntity<ApiResponse<FinancialDTO.InvoiceResponse>> updateInvoice(
+            @PathVariable Long id,
+            @Valid @RequestBody FinancialDTO.CreateInvoiceRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật hóa đơn thành công", financialService.updateInvoice(id, request)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('FINANCE_OFFICER', 'SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Xóa hóa đơn")
+    @Auditable(action = "DELETE_INVOICE", resourceType = "INVOICE")
+    public ResponseEntity<ApiResponse<Void>> deleteInvoice(@PathVariable Long id) {
+        financialService.deleteInvoice(id);
+        return ResponseEntity.ok(ApiResponse.success("Đã xóa hóa đơn", null));
+    }
 }

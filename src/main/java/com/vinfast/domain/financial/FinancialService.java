@@ -200,6 +200,29 @@ public class FinancialService {
         return toInvoiceResponse(invoiceRepository.save(invoice));
     }
 
+    @CacheEvict(value = CacheConfig.CACHE_FINANCIAL_OVERVIEW, allEntries = true)
+    public FinancialDTO.InvoiceResponse updateInvoice(Long id, FinancialDTO.CreateInvoiceRequest request) {
+        Invoice invoice = invoiceRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Invoice not found with ID: " + id));
+        if (request.getAmount() != null) invoice.setAmount(request.getAmount());
+        if (request.getDueDate() != null) invoice.setDueDate(request.getDueDate());
+        if (request.getPaymentMethod() != null) {
+            try { invoice.setPaymentMethod(PaymentMethod.valueOf(request.getPaymentMethod().toUpperCase())); } catch (Exception ignored) {}
+        }
+        if (request.getStatus() != null) {
+            try { invoice.setStatus(InvoiceStatus.valueOf(request.getStatus().toUpperCase())); } catch (Exception ignored) {}
+        }
+        return toInvoiceResponse(invoiceRepository.save(invoice));
+    }
+
+    @CacheEvict(value = CacheConfig.CACHE_FINANCIAL_OVERVIEW, allEntries = true)
+    public void deleteInvoice(Long id) {
+        if (!invoiceRepository.existsById(id)) {
+            throw new IllegalArgumentException("Invoice not found with ID: " + id);
+        }
+        invoiceRepository.deleteById(id);
+    }
+
     @Transactional(readOnly = true)
     public Page<FinancialDTO.ExpenseResponse> getExpenses(String categoryStr, Pageable pageable) {
         ExpenseCategory category = null;
@@ -233,6 +256,30 @@ public class FinancialService {
 
         Expense saved = expenseRepository.save(expense);
         return toExpenseResponse(saved);
+    }
+
+    @CacheEvict(value = CacheConfig.CACHE_FINANCIAL_OVERVIEW, allEntries = true)
+    public FinancialDTO.ExpenseResponse updateExpense(Long id, FinancialDTO.CreateExpenseRequest request) {
+        Expense expense = expenseRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Expense not found with ID: " + id));
+        if (request.getTitle() != null) expense.setTitle(request.getTitle());
+        if (request.getCategory() != null) {
+            try { expense.setCategory(ExpenseCategory.valueOf(request.getCategory().toUpperCase())); } catch (Exception ignored) {}
+        }
+        if (request.getAmount() != null) expense.setAmount(request.getAmount());
+        if (request.getExpenseDate() != null) expense.setExpenseDate(request.getExpenseDate());
+        if (request.getRecipientName() != null) expense.setRecipientName(request.getRecipientName());
+        if (request.getPaymentMethod() != null) expense.setPaymentMethod(request.getPaymentMethod());
+        if (request.getDescription() != null) expense.setDescription(request.getDescription());
+        return toExpenseResponse(expenseRepository.save(expense));
+    }
+
+    @CacheEvict(value = CacheConfig.CACHE_FINANCIAL_OVERVIEW, allEntries = true)
+    public void deleteExpense(Long id) {
+        if (!expenseRepository.existsById(id)) {
+            throw new IllegalArgumentException("Expense not found with ID: " + id);
+        }
+        expenseRepository.deleteById(id);
     }
 
     public FinancialDTO.InvoiceResponse toInvoiceResponse(Invoice inv) {

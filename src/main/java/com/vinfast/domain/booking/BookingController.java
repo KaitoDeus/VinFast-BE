@@ -97,4 +97,26 @@ public class BookingController {
         Booking updated = bookingService.updateStatus(id, request.getStatus());
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái thành công", bookingMapper.toDTO(updated)));
     }
+
+    @PutMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('DISPATCHER', 'FLEET_MANAGER', 'SUPER_ADMIN', 'ADMIN', 'SC_STAFF')")
+    @Operation(summary = "Chỉnh sửa đơn đặt xe")
+    @Auditable(action = "UPDATE_BOOKING", resourceType = "BOOKING")
+    public ResponseEntity<ApiResponse<BookingDTO.BookingResponse>> updateBooking(
+            @PathVariable Long id,
+            @Valid @RequestBody BookingDTO.CreateBookingRequest request) {
+        Booking updated = bookingService.updateBooking(id, request);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật đơn đặt xe thành công", bookingMapper.toDTO(updated)));
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('DISPATCHER', 'FLEET_MANAGER', 'SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Xóa đơn đặt xe")
+    @Auditable(action = "DELETE_BOOKING", resourceType = "BOOKING")
+    public ResponseEntity<ApiResponse<Void>> deleteBooking(@PathVariable Long id) {
+        bookingService.deleteBooking(id);
+        return ResponseEntity.ok(ApiResponse.success("Đã xóa đơn đặt xe", null));
+    }
 }

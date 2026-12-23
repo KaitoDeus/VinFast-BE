@@ -62,4 +62,23 @@ public class ExpenseController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Ghi nhận chi phí thành công", created));
     }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('FINANCE_OFFICER', 'SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Chỉnh sửa khoản chi")
+    @Auditable(action = "UPDATE_EXPENSE", resourceType = "EXPENSE")
+    public ResponseEntity<ApiResponse<FinancialDTO.ExpenseResponse>> updateExpense(
+            @PathVariable Long id,
+            @Valid @RequestBody FinancialDTO.CreateExpenseRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật khoản chi thành công", financialService.updateExpense(id, request)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('FINANCE_OFFICER', 'SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Xóa khoản chi")
+    @Auditable(action = "DELETE_EXPENSE", resourceType = "EXPENSE")
+    public ResponseEntity<ApiResponse<Void>> deleteExpense(@PathVariable Long id) {
+        financialService.deleteExpense(id);
+        return ResponseEntity.ok(ApiResponse.success("Đã xóa khoản chi", null));
+    }
 }
