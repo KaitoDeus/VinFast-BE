@@ -3,9 +3,13 @@ package com.vinfast.domain.analytics;
 import com.vinfast.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,19 +20,22 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/reports")
 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'FLEET_MANAGER', 'EVM_STAFF', 'SC_STAFF', 'DISPATCHER')")
-@Tag(name = "Reports API", description = "Endpoints for dashboard statistics and analytics")
+@Tag(name = "Reports API", description = "Endpoints for dashboard statistics, branch comparisons, and PDF exports")
 public class ReportsRestController {
 
     private final ReportService reportService;
     private final AIPredictionService aiService;
     private final PerformanceService performanceService;
+    private final PdfReportService pdfReportService;
 
     public ReportsRestController(ReportService reportService,
                                  AIPredictionService aiService,
-                                 PerformanceService performanceService) {
+                                 PerformanceService performanceService,
+                                 PdfReportService pdfReportService) {
         this.reportService = reportService;
         this.aiService = aiService;
         this.performanceService = performanceService;
+        this.pdfReportService = pdfReportService;
     }
 
     @GetMapping("/dashboard")
@@ -71,5 +78,35 @@ public class ReportsRestController {
     @Operation(summary = "Calculate risk score for a vehicle model")
     public ResponseEntity<ApiResponse<Double>> getModelRisk(@RequestParam String model) {
         return ResponseEntity.ok(ApiResponse.success(aiService.calculateModelRiskScore(model)));
+    }
+
+    @GetMapping("/branch-comparison")
+    @Operation(summary = "Compare claims and revenue across service centers and months")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getBranchComparison() {
+        return ResponseEntity.ok(ApiResponse.success(pdfReportService.getBranchAndMonthlyComparison()));
+    }
+
+    @GetMapping(value = "/invoices/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'FINANCE_OFFICER', 'DISPATCHER', 'SC_STAFF')")
+    @Operation(summary = "Download server-generated VAT Invoice PDF")
+    public ResponseEntity<byte[]> downloadInvoicePdf(@PathVariable Long id) {
+        byte[] pdf = pdfReportService.generateInvoicePdf(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("vinfast-invoice-" + id + ".pdf").build().toString())
+                .body(pdf);
+    }
+
+    @GetMapping(value = "/claims/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'EVM_STAFF', 'SC_STAFF', 'SC_TECHNICIAN', 'FLEET_MANAGER')")
+    @Operation(summary = "Download server-generated Warranty Claim Report PDF")
+    public ResponseEntity<byte[]> downloadClaimPdf(@PathVariable Long id) {
+        byte[] pdf = pdfReportService.generateWarrantyClaimPdf(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("vinfast-warranty-claim-" + id + ".pdf").build().toString())
+                .body(pdf);
     }
 }
