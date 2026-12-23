@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -16,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 public class FleetVehicleIntegrationTest {
 
     @Autowired
@@ -59,7 +61,7 @@ public class FleetVehicleIntegrationTest {
                     "batteryFuelPercent": 95,
                     "topSpeedKmh": 175,
                     "accelerationSpec": "5.8s (0-100km/h)",
-                    "heroImageUrl": "/cars/vf7.png",
+                    "heroImageUrl": "/cars/vf7.jpg",
                     "description": "VinFast VF 7 Electric Crossover"
                 }
                 """, System.currentTimeMillis() % 100000);

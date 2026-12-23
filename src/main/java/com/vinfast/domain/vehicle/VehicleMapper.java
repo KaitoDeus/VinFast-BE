@@ -24,7 +24,7 @@ public class VehicleMapper {
                 " (" + (vehicle.getBatteryFuelPercent() != null ? vehicle.getBatteryFuelPercent() : 90) + "%)";
         String topSpeedStr = (vehicle.getTopSpeedKmh() != null ? vehicle.getTopSpeedKmh() : 200) + " km/h";
         String accelStr = vehicle.getAccelerationSpec() != null ? vehicle.getAccelerationSpec() : "5.5s (0-100km/h)";
-        String imageStr = vehicle.getHeroImageUrl() != null ? vehicle.getHeroImageUrl() : "/cars/vf8.png";
+        String imageStr = resolveVehicleImage(vehicle);
 
         VehicleDTO.VehicleDTOBuilder builder = VehicleDTO.builder()
                 .id(vehicle.getId())
@@ -35,7 +35,7 @@ public class VehicleMapper {
                 .modelName(displayName)
                 .make(vehicle.getMake() != null ? vehicle.getMake() : "VinFast")
                 .carType(vehicle.getCarType() != null ? vehicle.getCarType().name() : "SUV")
-                .licensePlate(vehicle.getLicensePlate() != null ? vehicle.getLicensePlate() : "30A-888.88")
+                .licensePlate(vehicle.getLicensePlate())
                 .dailyPrice(dailyPriceStr)
                 .priceValue(vehicle.getDailyPrice() != null ? vehicle.getDailyPrice() : BigDecimal.valueOf(120.0))
                 .year(vehicle.getYear() != null ? vehicle.getYear() : 2024)
@@ -111,6 +111,25 @@ public class VehicleMapper {
         }
 
         return builder.build();
+    }
+
+    private String resolveVehicleImage(Vehicle vehicle) {
+        String raw = vehicle.getHeroImageUrl();
+        if (raw != null && !raw.isBlank()) {
+            if (raw.equals("/cars/vf7.png")) return "/cars/vf7.jpg";
+            if (raw.equals("/cars/vf8.png")) return "/cars/vf8.jpg";
+            if (raw.equals("/cars/vf9.png")) return "/cars/vf9.jpg";
+            return raw;
+        }
+        String hint = ((vehicle.getModelName() != null ? vehicle.getModelName() : "") + " "
+                + (vehicle.getModel() != null ? vehicle.getModel() : "") + " "
+                + (vehicle.getMake() != null ? vehicle.getMake() : "")).toLowerCase();
+        if (hint.contains("vf9") || hint.contains("vf 9")) return "/cars/vf9.jpg";
+        if (hint.contains("vf7") || hint.contains("vf 7")) return "/cars/vf7.jpg";
+        if (hint.contains("model 3")) return "/cars/tesla-model-3.jpg";
+        if (hint.contains("model y")) return "/cars/tesla-model-y.jpg";
+        if (hint.contains("ioniq 5") || hint.contains("ioniq5")) return "/cars/hyundai-ioniq-5.jpg";
+        return "/cars/vf8.jpg";
     }
 
     private String formatStatus(String statusName) {

@@ -13,7 +13,7 @@ public class TelemetryMapper {
 
         String formattedId = "VF-" + String.format("%03d", vehicle.getId() != null ? vehicle.getId() : 1);
         String name = vehicle.getModelName() != null ? vehicle.getModelName() : (vehicle.getModel() != null ? vehicle.getModel() : "VinFast VF 8");
-        String plateNumber = vehicle.getLicensePlate() != null ? vehicle.getLicensePlate() : "30A-888.88";
+        String plateNumber = vehicle.getLicensePlate() != null ? vehicle.getLicensePlate() : "";
 
         double lat = (log != null && log.getLatitude() != null) ? log.getLatitude() : 10.7769;
         double lng = (log != null && log.getLongitude() != null) ? log.getLongitude() : 106.7009;
