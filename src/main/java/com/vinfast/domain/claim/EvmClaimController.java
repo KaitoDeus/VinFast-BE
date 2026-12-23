@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,6 +32,7 @@ public class EvmClaimController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "List claims for review", description = "Retrieve a paginated list of warranty claims for manufacturer review")
     public ResponseEntity<ApiResponse<List<WarrantyClaimResponseDTO>>> list(
             @RequestParam(defaultValue = "0") int page,
@@ -54,6 +56,7 @@ public class EvmClaimController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     @Operation(summary = "Get claim details", description = "Retrieve claim details by ID")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> getById(@PathVariable Long id) {
         WarrantyClaim claim = claimService.findById(id)
@@ -62,6 +65,7 @@ public class EvmClaimController {
     }
 
     @PostMapping("/{id}/approve")
+    @Transactional
     @Operation(summary = "Approve claim", description = "Approve a warranty claim for payment and repair")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> approve(@PathVariable Long id, Authentication auth) {
         Long reviewerId = userService.findByUsername(auth.getName()).map(User::getId).orElse(null);
@@ -70,6 +74,7 @@ public class EvmClaimController {
     }
 
     @PostMapping("/{id}/reject")
+    @Transactional
     @Operation(summary = "Reject claim", description = "Reject a warranty claim with a specified reason")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> reject(
             @PathVariable Long id,

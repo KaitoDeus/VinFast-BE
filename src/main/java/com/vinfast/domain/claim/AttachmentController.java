@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,6 +31,7 @@ public class AttachmentController {
     }
 
     @PostMapping(value = "/claims/{claimId}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
     @PreAuthorize("hasAnyRole('SC_STAFF', 'SC_TECHNICIAN', 'EVM_STAFF', 'ADMIN')")
     @Operation(summary = "Upload Claim Attachment")
     public ResponseEntity<ApiResponse<Map<String, Object>>> uploadAttachment(
@@ -58,6 +60,7 @@ public class AttachmentController {
     }
 
     @GetMapping("/claims/{claimId}/attachments")
+    @Transactional(readOnly = true)
     @Operation(summary = "List Claim Attachments")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getAttachmentsByClaim(@PathVariable Long claimId) {
         List<ClaimAttachment> attachments = attachmentService.getAttachmentsByClaimId(claimId);

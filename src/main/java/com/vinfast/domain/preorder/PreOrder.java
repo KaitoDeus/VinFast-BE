@@ -40,7 +40,7 @@ public class PreOrder {
     @Column(columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "deposit_amount", precision = 12, scale = 2)
+    @Column(name = "deposit_amount", precision = 15, scale = 2)
     @Builder.Default
     private BigDecimal depositAmount = BigDecimal.valueOf(2000000.0);
 

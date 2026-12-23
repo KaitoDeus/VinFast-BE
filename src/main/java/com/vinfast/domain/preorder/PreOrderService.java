@@ -9,6 +9,7 @@ import com.vinfast.domain.user.User;
 import com.vinfast.domain.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.mail.SimpleMailMessage;
@@ -39,6 +40,9 @@ public class PreOrderService {
     private final ClientProfileRepository clientProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final Optional<JavaMailSender> mailSender;
+
+    @Value("${app.frontend.url:${FRONTEND_URL:http://localhost:3000}}")
+    private String frontendUrl = "http://localhost:3000";
 
     public PreOrderService(PreOrderRepository preOrderRepository,
                            UserRepository userRepository,
@@ -100,7 +104,6 @@ public class PreOrderService {
                     .fullName(request.getFullName())
                     .password(passwordEncoder.encode(generatedRawPassword))
                     .roles(Set.of(clientRole))
-                    .avatarUrl("/team/avatar-1.png")
                     .active(true)
                     .build();
 
@@ -198,6 +201,9 @@ public class PreOrderService {
                 helper.setTo(email);
                 helper.setSubject("⚡ [VinFast EV] Xác nhận đặt cọc xe " + scooterModel + " & Cấp tài khoản quản trị");
 
+                String baseFrontend = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.replaceAll("/+$", "") : "http://localhost:3000";
+                String loginLink = baseFrontend + "/login?email=" + URLEncoder.encode(email, StandardCharsets.UTF_8);
+
                 String htmlContent = String.format("""
                         <!DOCTYPE html>
                         <html>
@@ -243,7 +249,7 @@ public class PreOrderService {
                                     <p style="font-size: 14px; color: #64748b;">* Vì lý do bảo mật, Quý khách vui lòng đổi mật khẩu ngay sau lần đăng nhập đầu tiên.</p>
                                     
                                     <div style="text-align: center; margin-top: 24px;">
-                                        <a href="http://localhost:3000/login?email=%s" class="btn">ĐĂNG NHẬP NGAY</a>
+                                        <a href="%s" class="btn">ĐĂNG NHẬP NGAY</a>
                                     </div>
                                 </div>
                                 <div class="footer">
@@ -253,7 +259,7 @@ public class PreOrderService {
                             </div>
                         </body>
                         </html>
-                        """, fullName, scooterModel, email, temporaryPassword, email);
+                        """, fullName, scooterModel, email, temporaryPassword, loginLink);
 
                 helper.setText(htmlContent, true);
                 sender.send(mimeMessage);

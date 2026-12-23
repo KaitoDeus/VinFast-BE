@@ -13,6 +13,7 @@ import lombok.Data;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -41,6 +42,7 @@ public class AppointmentController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "List appointments")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> list(
             @RequestParam(required = false) String serviceCenter) {
@@ -51,6 +53,7 @@ public class AppointmentController {
     }
 
     @PostMapping
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF', 'SC_STAFF', 'FLEET_MANAGER')")
     @Operation(summary = "Schedule appointment")
     public ResponseEntity<ApiResponse<Map<String, Object>>> create(@RequestBody CreateAppointmentRequest req) {
@@ -72,6 +75,7 @@ public class AppointmentController {
     }
 
     @PatchMapping("/{id}/status")
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF', 'SC_STAFF', 'SC_TECHNICIAN', 'FLEET_MANAGER')")
     @Operation(summary = "Update appointment status")
     public ResponseEntity<ApiResponse<Map<String, Object>>> updateStatus(

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
@@ -25,40 +25,40 @@ public class AdminControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private UserService userService;
 
-    @MockBean
+    @MockitoBean
     private RoleRepository roleRepository;
 
-    @MockBean
+    @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.common.config.JwtTokenProvider jwtTokenProvider;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.campaign.ServiceCampaignService campaignService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.claim.WarrantyClaimService claimService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.vehicle.VehicleService vehicleService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.customer.CustomerService customerService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.inventory.PartService partService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.inventory.InventoryService inventoryService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.analytics.ReportService reportService;
 
-    @MockBean
+    @MockitoBean
     private com.vinfast.domain.audit.AuditLogService auditLogService;
 
     @BeforeEach

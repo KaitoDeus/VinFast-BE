@@ -10,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -33,6 +34,7 @@ public class VehicleController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "List vehicles", description = "View a paginated list of all vehicles with optional search by VIN/model/make")
     public ResponseEntity<Page<VehicleDTO>> list(@RequestParam(defaultValue = "0") int page,
                                                   @RequestParam(defaultValue = "10") int size,
@@ -44,6 +46,7 @@ public class VehicleController {
     }
 
     @PostMapping
+    @Transactional
     @PreAuthorize("hasAnyRole('SC_STAFF', 'ADMIN')")
     @Operation(summary = "Register vehicle", description = "Register a new electric vehicle in the system with optional customer association")
     @Auditable(action = "CREATE", resourceType = "VEHICLE")
@@ -54,6 +57,7 @@ public class VehicleController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     @Operation(summary = "Get vehicle details", description = "Retrieve complete vehicle details and warranty status by vehicle ID")
     public ResponseEntity<VehicleDTO> getById(@PathVariable Long id) {
         return vehicleService.findById(id)
@@ -63,6 +67,7 @@ public class VehicleController {
     }
 
     @PutMapping("/{id}")
+    @Transactional
     @PreAuthorize("hasAnyRole('SC_STAFF', 'ADMIN')")
     @Operation(summary = "Update vehicle", description = "Update technical specifications and metadata of an existing vehicle")
     @Auditable(action = "UPDATE", resourceType = "VEHICLE")
@@ -85,6 +90,7 @@ public class VehicleController {
     }
 
     @GetMapping("/search")
+    @Transactional(readOnly = true)
     @Operation(summary = "Search by VIN", description = "Locate an electric vehicle by its unique 17-character VIN")
     public ResponseEntity<VehicleDTO> searchByVin(@RequestParam String vin) {
         return vehicleService.findByVin(vin)
@@ -94,6 +100,7 @@ public class VehicleController {
     }
 
     @PatchMapping("/{id}/mileage")
+    @Transactional
     @PreAuthorize("hasAnyRole('SC_STAFF', 'SC_TECHNICIAN', 'ADMIN')")
     @Operation(summary = "Update odometer mileage", description = "Update the vehicle odometer reading in kilometers")
     @Auditable(action = "UPDATE_MILEAGE", resourceType = "VEHICLE")

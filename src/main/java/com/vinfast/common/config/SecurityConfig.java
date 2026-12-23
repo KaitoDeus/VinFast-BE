@@ -88,7 +88,10 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
                         // Public Endpoints
+                        .requestMatchers("/api/v1/auth/me", "/api/v1/auth/me/password").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/portal/**").permitAll()
+                        .requestMatchers("/api/v1/payments/config", "/api/v1/payments/preorder-checkout", "/api/v1/payments/vnpay/ipn", "/api/v1/payments/momo/ipn", "/api/v1/payments/stripe/webhook", "/api/v1/payments/sandbox/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/vehicles/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/tracking/charging-stations").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/preorders").permitAll()

@@ -12,6 +12,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,6 +38,7 @@ public class VehicleRestController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "Danh sách xe phân trang & bộ lọc", description = "Lấy danh sách xe điện theo trang, từ khóa tìm kiếm, loại xe và trạng thái")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getVehicles(
             @RequestParam(defaultValue = "1") int page,
@@ -63,6 +65,7 @@ public class VehicleRestController {
     }
 
     @PostMapping
+    @Transactional
     @PreAuthorize("hasAnyRole('FLEET_MANAGER', 'SUPER_ADMIN', 'ADMIN', 'SC_STAFF')")
     @Operation(summary = "Thêm xe mới vào kho", description = "Thêm mẫu xe điện mới với thông số kỹ thuật hoàn chỉnh")
     @Auditable(action = "CREATE_VEHICLE", resourceType = "VEHICLE")
@@ -73,6 +76,7 @@ public class VehicleRestController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     @Operation(summary = "Chi tiết xe theo ID", description = "Lấy đầy đủ thông số kỹ thuật (Specs), Gallery ảnh và lịch sử xe")
     public ResponseEntity<ApiResponse<VehicleDTO>> getVehicleById(@PathVariable Long id) {
         return vehicleService.findById(id)
@@ -83,6 +87,7 @@ public class VehicleRestController {
     }
 
     @PutMapping("/{id}")
+    @Transactional
     @PreAuthorize("hasAnyRole('FLEET_MANAGER', 'SUPER_ADMIN', 'ADMIN', 'SC_STAFF')")
     @Operation(summary = "Cập nhật thông tin xe", description = "Cập nhật giá thuê, trạng thái hoặc thông số kỹ thuật của xe")
     @Auditable(action = "UPDATE_VEHICLE", resourceType = "VEHICLE")
@@ -101,6 +106,7 @@ public class VehicleRestController {
     }
 
     @GetMapping("/search")
+    @Transactional(readOnly = true)
     @Operation(summary = "Tìm kiếm xe theo VIN", description = "Tra cứu xe điện bằng số VIN duy nhất")
     public ResponseEntity<ApiResponse<VehicleDTO>> searchByVin(@RequestParam String vin) {
         return vehicleService.findByVin(vin)
@@ -111,6 +117,7 @@ public class VehicleRestController {
     }
 
     @GetMapping("/{id}/parts")
+    @Transactional(readOnly = true)
     @Operation(summary = "Lấy linh kiện gắn trên xe")
     public ResponseEntity<ApiResponse<List<VehiclePartDTO>>> getVehicleParts(@PathVariable Long id) {
         List<VehiclePart> parts = vehicleService.findPartsByVehicleId(id);

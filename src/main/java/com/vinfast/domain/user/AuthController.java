@@ -63,6 +63,24 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(profile));
     }
 
+    @PutMapping("/me")
+    @Operation(summary = "Cập nhật hồ sơ cá nhân", description = "Cập nhật họ tên, số điện thoại và ảnh đại diện của tài khoản đang đăng nhập")
+    public ResponseEntity<ApiResponse<AuthDTO.UserSummary>> updateCurrentUser(
+            Authentication authentication,
+            @Valid @RequestBody AuthDTO.UpdateProfileRequest request) {
+        AuthDTO.UserSummary updated = authService.updateCurrentUserProfile(authentication, request);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật hồ sơ thành công", updated));
+    }
+
+    @PostMapping("/me/password")
+    @Operation(summary = "Đổi mật khẩu trực tiếp", description = "Xác thực mật khẩu hiện tại và thiết lập mật khẩu mới")
+    public ResponseEntity<ApiResponse<Void>> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody AuthDTO.ChangePasswordRequest request) {
+        authService.changePassword(authentication, request);
+        return ResponseEntity.ok(ApiResponse.success("Đổi mật khẩu thành công", null));
+    }
+
     @PostMapping("/refresh")
     @Operation(summary = "Làm mới Access Token", description = "Sử dụng Refresh Token hợp lệ để cấp Access Token mới")
     public ResponseEntity<ApiResponse<AuthDTO.LoginResponse>> refresh(@Valid @RequestBody AuthDTO.RefreshTokenRequest request) {

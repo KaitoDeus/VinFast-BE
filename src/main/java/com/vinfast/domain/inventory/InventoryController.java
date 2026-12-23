@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public class InventoryController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "List inventory", description = "View available parts and stock levels at the current service center")
     public ResponseEntity<ApiResponse<Map<String, Object>>> list(Authentication auth) {
         User user = userService.findByUsername(auth.getName()).orElse(null);
@@ -55,6 +57,7 @@ public class InventoryController {
     }
 
     @PostMapping("/add")
+    @Transactional
     @Operation(summary = "Add stock", description = "Increase inventory level for a specific part")
     public ResponseEntity<ApiResponse<InventoryDTO>> addStock(
             @RequestParam Long partId,
@@ -70,6 +73,7 @@ public class InventoryController {
     }
 
     @PostMapping("/{id}/adjust")
+    @Transactional
     @Operation(summary = "Adjust stock level", description = "Adjust stock quantity for an inventory record")
     public ResponseEntity<ApiResponse<InventoryDTO>> adjustStock(@PathVariable Long id, @RequestParam int adjustment) {
         Inventory inventory = inventoryService.adjustStock(id, adjustment);

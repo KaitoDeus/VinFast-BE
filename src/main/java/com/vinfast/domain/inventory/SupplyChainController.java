@@ -11,6 +11,7 @@ import lombok.Data;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public class SupplyChainController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF', 'SC_STAFF', 'FLEET_MANAGER')")
     @Operation(summary = "List part allocations")
     public ResponseEntity<ApiResponse<List<InventoryDTO.AllocationDTO>>> list(
@@ -44,6 +46,7 @@ public class SupplyChainController {
     }
 
     @PostMapping
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF', 'SC_STAFF', 'FLEET_MANAGER')")
     @Operation(summary = "Request part allocation")
     public ResponseEntity<ApiResponse<InventoryDTO.AllocationDTO>> create(@RequestBody AllocationRequest req) {
@@ -60,6 +63,7 @@ public class SupplyChainController {
     }
 
     @PostMapping("/{id}/ship")
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'EVM_STAFF')")
     @Operation(summary = "Mark allocation as shipped")
     public ResponseEntity<ApiResponse<InventoryDTO.AllocationDTO>> ship(
@@ -70,6 +74,7 @@ public class SupplyChainController {
     }
 
     @PostMapping("/{id}/receive")
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'SC_STAFF', 'EVM_STAFF')")
     @Operation(summary = "Confirm allocation received")
     public ResponseEntity<ApiResponse<InventoryDTO.AllocationDTO>> receive(@PathVariable Long id) {

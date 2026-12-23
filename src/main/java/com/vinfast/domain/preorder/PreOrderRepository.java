@@ -7,8 +7,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface PreOrderRepository extends JpaRepository<PreOrder, Long> {
+
+    Optional<PreOrder> findByPreorderCode(String preorderCode);
 
     @Query("SELECT p FROM PreOrder p WHERE " +
             "(:status IS NULL OR :status = '' OR p.status = :status) AND " +

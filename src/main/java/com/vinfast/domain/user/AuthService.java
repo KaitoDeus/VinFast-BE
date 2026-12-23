@@ -224,12 +224,53 @@ public class AuthService {
 
         return AuthDTO.UserSummary.builder()
                 .id(user.getId())
+                .username(user.getUsername())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
+                .phone(user.getPhone())
+                .serviceCenter(user.getServiceCenter())
                 .role(primaryRole)
                 .avatar(user.getAvatarUrl())
                 .roles(roleNames)
                 .build();
+    }
+
+    public AuthDTO.UserSummary updateCurrentUserProfile(Authentication authentication, AuthDTO.UpdateProfileRequest request) {
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new org.springframework.security.authentication.InsufficientAuthenticationException("User not authenticated");
+        }
+        User user = userRepository.findByUsername(authentication.getName())
+                .or(() -> userRepository.findByEmail(authentication.getName()))
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + authentication.getName()));
+
+        user.setFullName(request.getFullName().trim());
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone().trim());
+        }
+        if (request.getAvatarUrl() != null) {
+            String trimmed = request.getAvatarUrl().trim();
+            if (!trimmed.isEmpty() && !trimmed.startsWith("http://") && !trimmed.startsWith("https://") && !trimmed.startsWith("/")) {
+                throw new IllegalArgumentException("Avatar URL must start with http://, https://, or /");
+            }
+            user.setAvatarUrl(trimmed.isEmpty() ? null : trimmed);
+        }
+        userRepository.save(user);
+        return getCurrentUserProfile(authentication);
+    }
+
+    public void changePassword(Authentication authentication, AuthDTO.ChangePasswordRequest request) {
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new org.springframework.security.authentication.InsufficientAuthenticationException("User not authenticated");
+        }
+        User user = userRepository.findByUsername(authentication.getName())
+                .or(() -> userRepository.findByEmail(authentication.getName()))
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + authentication.getName()));
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new BadCredentialsException("Current password is incorrect");
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     public AuthDTO.LoginResponse refreshAccessToken(String rawRefreshToken) {

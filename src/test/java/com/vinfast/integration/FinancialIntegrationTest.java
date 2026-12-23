@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -16,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 public class FinancialIntegrationTest {
 
     @Autowired
@@ -42,7 +44,7 @@ public class FinancialIntegrationTest {
     void testCreateInvoice_AndPay() throws Exception {
         String invoiceJson = """
                 {
-                    "amount": 350.00,
+                    "amount": 8750000.00,
                     "paymentMethod": "VNPAY",
                     "status": "PENDING"
                 }

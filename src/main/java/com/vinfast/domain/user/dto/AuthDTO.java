@@ -53,11 +53,41 @@ public class AuthDTO {
     @AllArgsConstructor
     public static class UserSummary {
         private Long id;
+        private String username;
         private String email;
         private String fullName;
+        private String phone;
+        private String serviceCenter;
         private String role;
         private String avatar;
         private List<String> roles;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class UpdateProfileRequest {
+        @NotBlank(message = "Full name is required")
+        @Size(max = 120)
+        private String fullName;
+
+        @Size(max = 30)
+        private String phone;
+
+        @Size(max = 500)
+        private String avatarUrl;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ChangePasswordRequest {
+        @NotBlank(message = "Current password is required")
+        private String currentPassword;
+
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, message = "New password must be at least 6 characters")
+        private String newPassword;
     }
 
     @Data

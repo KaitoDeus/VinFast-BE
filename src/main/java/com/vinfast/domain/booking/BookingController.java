@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,6 +35,7 @@ public class BookingController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "Danh sách đơn đặt xe & KPIs", description = "Lấy danh sách các đơn đặt xe kèm bộ chỉ số KPI vận hành tổng quan")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getBookings() {
         BookingService.BookingKpiDTO kpis = bookingService.getKpis();
@@ -52,6 +54,7 @@ public class BookingController {
     }
 
     @PostMapping
+    @Transactional
     @Operation(summary = "Tạo đơn đặt xe mới", description = "Khách hàng hoặc điều phối viên tạo đơn thuê xe điện mới")
     @Auditable(action = "CREATE_BOOKING", resourceType = "BOOKING")
     public ResponseEntity<ApiResponse<BookingDTO.BookingResponse>> createBooking(
@@ -65,6 +68,7 @@ public class BookingController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     @Operation(summary = "Chi tiết đơn đặt xe", description = "Lấy thông tin chi tiết một đơn đặt xe theo ID hoặc Booking Code")
     public ResponseEntity<ApiResponse<BookingDTO.BookingResponse>> getBookingById(@PathVariable String id) {
         Optional<Booking> bookingOpt;
@@ -82,6 +86,7 @@ public class BookingController {
     }
 
     @PatchMapping("/{id}/status")
+    @Transactional
     @PreAuthorize("hasAnyRole('DISPATCHER', 'FLEET_MANAGER', 'SUPER_ADMIN', 'ADMIN', 'SC_STAFF')")
     @Operation(summary = "Cập nhật trạng thái đơn đặt xe", description = "Chuyển trạng thái đơn: APPROVED, HIRED, DONE, CANCELED")
     @Auditable(action = "UPDATE_BOOKING_STATUS", resourceType = "BOOKING")

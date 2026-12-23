@@ -34,7 +34,7 @@ public class Invoice {
     @JoinColumn(name = "client_id")
     private User client;
 
-    @Column(nullable = false, precision = 12, scale = 2)
+    @Column(nullable = false, precision = 15, scale = 2)
     @Builder.Default
     private BigDecimal amount = BigDecimal.ZERO;
 

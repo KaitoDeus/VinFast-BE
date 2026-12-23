@@ -70,6 +70,7 @@ public class WarrantyPolicy {
         FULL,
         POWERTRAIN,
         BATTERY,
+        BATTERY_AND_POWERTRAIN,
         ELECTRONICS,
         BUMPER_TO_BUMPER,
         EXTENDED

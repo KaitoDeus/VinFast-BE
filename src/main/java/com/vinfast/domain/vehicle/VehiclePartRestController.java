@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public class VehiclePartRestController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "List installed parts", description = "Retrieve all components currently or previously installed on a specific vehicle")
     public ResponseEntity<List<VehiclePartDTO>> listParts(@PathVariable Long vehicleId) {
         List<VehiclePart> parts = vehicleService.findPartsByVehicleId(vehicleId);
@@ -43,6 +45,7 @@ public class VehiclePartRestController {
     }
 
     @PostMapping
+    @Transactional
     @PreAuthorize("hasAnyRole('SC_STAFF', 'SC_TECHNICIAN', 'ADMIN')")
     @Operation(summary = "Install serial part", description = "Register the installation of a serialized component (e.g. Battery Module, Drive Unit) with automatic warranty calculation")
     @Auditable(action = "INSTALL_PART", resourceType = "VEHICLE_PART")
@@ -63,6 +66,7 @@ public class VehiclePartRestController {
     }
 
     @GetMapping("/{vehiclePartId}")
+    @Transactional(readOnly = true)
     @Operation(summary = "Get installed part details", description = "Retrieve metadata and warranty validity for a specific installed part")
     public ResponseEntity<VehiclePartDTO> getPartDetails(
             @PathVariable Long vehicleId,

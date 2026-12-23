@@ -12,6 +12,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public class WarrantyClaimController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     @Operation(summary = "List warranty claims", description = "Retrieve a paginated list of warranty claims filtered by service center permissions")
     public ResponseEntity<ApiResponse<List<WarrantyClaimResponseDTO>>> list(
             @RequestParam(defaultValue = "0") int page,
@@ -58,6 +60,7 @@ public class WarrantyClaimController {
     }
 
     @PostMapping
+    @Transactional
     @Operation(summary = "Create claim", description = "Register a new warranty claim")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> create(
             @Valid @RequestBody WarrantyClaim claim,
@@ -76,6 +79,7 @@ public class WarrantyClaimController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     @Operation(summary = "Get claim details", description = "Retrieve warranty claim details by ID")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> getById(@PathVariable Long id) {
         WarrantyClaim claim = claimService.findById(id)
@@ -84,6 +88,7 @@ public class WarrantyClaimController {
     }
 
     @PutMapping("/{id}")
+    @Transactional
     @Operation(summary = "Update claim", description = "Update an existing warranty claim")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> update(
             @PathVariable Long id,
@@ -93,6 +98,7 @@ public class WarrantyClaimController {
     }
 
     @PostMapping("/{id}/submit")
+    @Transactional
     @Operation(summary = "Submit claim", description = "Submit a draft warranty claim for review by manufacturer")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> submit(@PathVariable Long id) {
         WarrantyClaim submitted = claimService.submitClaim(id);
@@ -100,6 +106,7 @@ public class WarrantyClaimController {
     }
 
     @PostMapping("/{id}/assign")
+    @Transactional
     @Operation(summary = "Assign technician", description = "Assign a technician to perform work on the claim")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> assignTechnician(
             @PathVariable Long id,
@@ -109,6 +116,7 @@ public class WarrantyClaimController {
     }
 
     @PostMapping("/{id}/complete")
+    @Transactional
     @Operation(summary = "Complete claim", description = "Mark a warranty claim as completed after repair work")
     public ResponseEntity<ApiResponse<WarrantyClaimResponseDTO>> complete(@PathVariable Long id) {
         WarrantyClaim completed = claimService.completeClaim(id);
